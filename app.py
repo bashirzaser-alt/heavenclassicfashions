@@ -323,7 +323,7 @@ def messages():
         if m["sender"] != "ADMIN":
             shops.add(m["sender"])
         if m["receiver"] not in ("ADMIN", "ALL"):
-        shops.add(m["receiver"])
+            shops.add(m["receiver"])
     shop_select = "<select name=receiver><option value=ALL>ALL Shops</option>" + "".join([f"<option>{s}</option>" for s in sorted(shops)]) + "</select>" if me == "ADMIN" else ""
     page = header("MESSAGES - " + me)
     page = page + "<div class=card><h2>Messages</h2>" + html
