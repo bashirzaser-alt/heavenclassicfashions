@@ -35,6 +35,59 @@ def init_db():
     else:
         cur.execute("CREATE TABLE IF NOT EXISTS sales (id INTEGER PRIMARY KEY AUTOINCREMENT, shop TEXT, item TEXT, qty INTEGER, price INTEGER, date TEXT, time TEXT)")
         cur.execute("CREATE TABLE IF NOT EXISTS messages (id INTEGER PRIMARY KEY AUTOINCREMENT, sender TEXT, receiver TEXT, message TEXT, date TEXT, time TEXT)")
-        try:
+        cur.execute("PRAGMA table_info(messages)")
+        cols=cur.fetchall()
+        names=[]
+        for c in cols:
+            names.append(c[1])
+        if "msg_type" not in names:
             cur.execute("ALTER TABLE messages ADD COLUMN msg_type TEXT")
-       
+        if "audio_data" not in names:
+            cur.execute("ALTER TABLE messages ADD COLUMN audio_data TEXT")
+    cur.close()
+def q(sql,params=()):
+    init_db()
+    db=get_db()
+    if USE_PG:
+        import psycopg2.extras
+        cur=db.cursor(cursor_factory=psycopg2.extras.RealDictCursor)
+        sql2=sql.replace("?","%s")
+        cur.execute(sql2,params)
+    else:
+        cur=db.cursor()
+        cur.execute(sql,params)
+    s=sql.strip().upper()
+    if s.startswith("SELECT"):
+        rows=cur.fetchall()
+        cur.close()
+        return rows
+    if not USE_PG:
+        db.commit()
+    cur.close()
+    return []
+SHOPS={"1234":"Shop 1","5678":"Shop 2","9999":"ADMIN"}
+def header(t):
+    return STYLE+"<div class=top><div class=logo>H</div><h1>HEAVEN CLASSIC FASHIONS</h1><p>"+t+"</p></div>"
+def get_msg_val(m,key,default):
+    v=default
+    if key in m.keys():
+        v=m[key]
+        if v is None:
+            v=default
+    return v
+def make_chat(msgs,cid):
+    html=""
+    for m in reversed(msgs):
+        who=m["sender"]
+        if m["sender"]=="ADMIN":
+            who="YOU (Boss)"
+        mt=get_msg_val(m,"msg_type","text")
+        if mt=="voice":
+            au=get_msg_val(m,"audio_data","")
+            html=html+"<div class=msg><b>"+str(who)+"</b> <small>"+str(m["date"])+" "+str(m["time"])+" - VOICE</small><br><audio controls src="+str(au)+"></audio></div>"
+        else:
+            html=html+"<div class=msg><b>"+str(who)+"</b> <small>"+str(m["date"])+" "+str(m["time"])+"</small><br>"+str(m["message"])+"</div>"
+    if html=="":
+        html="<p style=text-align:center;color:#888>No messages yet</p>"
+    html=html+"<form method=POST id=form-"+cid+"><input type=hidden name=to value="+cid+">"
+    html=html+"<input type=hidden name=audio_data id=audio-"+cid+
