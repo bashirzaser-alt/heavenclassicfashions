@@ -300,9 +300,9 @@ def admin():
 def messages():
     if "shop" not in session:
         return redirect("/")
-        me = session["shop"]
+    me = session["shop"]
     msg = ""
-        try:
+    try:
         cutoff = (kampala_now() - timedelta(days=1)).strftime("%Y-%m-%d")
         q("DELETE FROM messages WHERE date < ?", (cutoff,))
     except:
