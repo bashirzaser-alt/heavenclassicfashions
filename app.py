@@ -57,8 +57,8 @@ def q(sql, params=()):
         db.commit()
     cur.close()
     return []
-SHOPS = {"1234": "Shop 1", "5678": "Shop 2", "9999": "ADMIN"}
-    with app.app_context():
+SHOPS = {"1234": "Shop 1", "5678": "Shop 2", "9999": "ADMIN"} 
+with app.app_context():
         try:
         q("DROP TABLE IF EXISTS messages")
     except:
