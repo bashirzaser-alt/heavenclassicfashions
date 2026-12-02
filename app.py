@@ -222,7 +222,7 @@ def shop():
     page = page + "<p><b>Today Total: UGX " + str(total) + "</b></p>"
     page = page + "<form method=POST>"
     page = page + "<input name=item placeholder=Item-name required>"
-    page = page + "<input name=qty type=number placeholder=Qty value=1 required>"
+    page = page + "<input name=qty type=number placeholder=Qty required>"
     page = page + "<input name=price type=number placeholder=Price-UGX required>"
     page = page + "<button>+ Add Sale</button></form>"
     page = page + "<h3>What You Sold Today</h3><table>"
