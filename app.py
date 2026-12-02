@@ -242,7 +242,6 @@ def admin():
     return page
 @app.route("/messages", methods=["GET", "POST"])
 def 
-@app.route("/messages", methods=["GET", "POST"])
 def messages():
     if "shop" not in session:
         return redirect("/")
