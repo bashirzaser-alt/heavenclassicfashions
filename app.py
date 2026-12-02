@@ -299,6 +299,7 @@ def messages():
     if "shop" not in session:
         return redirect("/")
     me = session["shop"]
+    msg = ""
     if request.method == "POST":
         msg = request.form.get("message", "").strip()
         now = kampala_now()
