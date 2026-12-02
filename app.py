@@ -241,7 +241,6 @@ def admin():
     page = page + "<a href=/logout>Logout</a></p></div>"
     return page
 @app.route("/messages", methods=["GET", "POST"])
-def 
 def messages():
     if "shop" not in session:
         return redirect("/")
