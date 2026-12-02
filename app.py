@@ -300,8 +300,11 @@ def messages():
         return redirect("/")
         me = session["shop"]
     msg = ""
-    cutoff = (kampala_now() - timedelta(days=1)).strftime("%Y-%m-%d")
-    q("DELETE FROM messages WHERE date < ?", (cutoff,))
+        try:
+        cutoff = (kampala_now() - timedelta(days=1)).strftime("%Y-%m-%d")
+        q("DELETE FROM messages WHERE date < ?", (cutoff,))
+    except:
+        pass
     if request.method == "POST":
         msg = request.form.get("message", "").strip()
         now = kampala_now()
