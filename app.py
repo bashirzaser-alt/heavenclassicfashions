@@ -60,6 +60,10 @@ def q(sql, params=()):
 SHOPS = {"1234": "Shop 1", "5678": "Shop 2", "9999": "ADMIN"}
 with app.app_context():
     with app.app_context():
+    try:
+        q("DROP TABLE IF EXISTS messages")
+    except:
+        pass
     if USE_PG:
         q("CREATE TABLE IF NOT EXISTS messages (id SERIAL PRIMARY KEY, sender TEXT, receiver TEXT, message TEXT, date TEXT, time TEXT)")
     else:
