@@ -90,7 +90,7 @@ def header(t):
     s = s + "padding:20px;"
     s = s + "border-radius:22px;"
     s = s + "max-width:520px;"
-    s = s + "margin:14px auto;"
+    s = s + "margin:12px auto;"
     s = s + "color:#222}"
     s = s + "h2,h3{text-align:center;"
     s = s + "color:#0f1663}"
