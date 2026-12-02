@@ -58,10 +58,11 @@ def q(sql, params=()):
     cur.close()
     return []
 SHOPS = {"1234": "Shop 1", "5678": "Shop 2", "9999": "ADMIN"}
-if USE_PG:
-    q("CREATE TABLE IF NOT EXISTS messages (id SERIAL PRIMARY KEY, shop TEXT, who TEXT, text TEXT, date TEXT, time TEXT)")
+with app.app_context():
+    if USE_PG:
+        q("CREATE TABLE IF NOT EXISTS messages (id SERIAL PRIMARY KEY, shop TEXT, who TEXT, text TEXT, date TEXT, time TEXT)")
 else:
-    q("CREATE TABLE IF NOT EXISTS messages (id INTEGER PRIMARY KEY AUTOINCREMENT, shop TEXT, who TEXT, text TEXT, date TEXT, time TEXT)")
+        q("CREATE TABLE IF NOT EXISTS messages (id INTEGER PRIMARY KEY AUTOINCREMENT, shop TEXT, who TEXT, text TEXT, date TEXT, time TEXT)")
 def header(t):
     s = ""
     s = s + "<!DOCTYPE html><html><head><meta name='viewport' content='width=device-width,initial-scale=1'>"
