@@ -59,14 +59,8 @@ def q(sql, params=()):
     return []
 SHOPS = {"1234": "Shop 1", "5678": "Shop 2", "9999": "ADMIN"} 
 with app.app_context():
-        try:
-        q("DROP TABLE IF EXISTS messages")
-    except:
-        pass
+    q("DROP TABLE IF EXISTS messages")
     if USE_PG:
-        q("CREATE TABLE IF NOT EXISTS messages (id SERIAL PRIMARY KEY, sender TEXT, receiver TEXT, message TEXT, date TEXT, time TEXT)")
-    else:
-        q("CREATE TABLE IF NOT EXISTS messages (id INTEGER PRIMARY KEY AUTOINCREMENT, sender TEXT, receiver TEXT, message TEXT, date TEXT, time TEXT)")
 def header(t):
     s = ""
     s = s + "<!DOCTYPE html><html><head><meta name='viewport' content='width=device-width,initial-scale=1'>"
