@@ -303,7 +303,7 @@ def messages():
         now = kampala_now()
         d = now.strftime("%Y-%m-%d")
         tm = now.strftime("%H:%M")
-        if msg != "":
+    if msg != "":
         recv = request.form.get("receiver", "ALL") if me == "ADMIN" else "ADMIN"
         q("INSERT INTO messages (sender, receiver, message, date, time) VALUES (?,?,?,?,?)", (me, recv, msg, d, tm))
         return redirect("/messages")
