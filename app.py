@@ -6,6 +6,7 @@ app=Flask(__name__)
 app.secret_key="heaven-secret-123"
 DATABASE_URL=os.environ.get("DATABASE_URL")
 USE_PG=bool(DATABASE_URL)
+STYLE="<meta name=viewport content=width=device-width,initial-scale=1.0><style>*{box-sizing:border-box}body{font-family:Arial;background:#0f1663;margin:0;padding:12px;min-height:100vh}.top{text-align:center;color:white;padding:18px 0 6px}.top h1{margin:0;font-size:26px;letter-spacing:1px}.top p{color:#FFD700;font-weight:bold;font-size:13px;letter-spacing:2px}.logo{width:70px;height:70px;background:#FFD700;color:#0f1663;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:36px;font-weight:900;margin:0 auto 8px;border:3px solid white}.card{background:white;padding:20px;border-radius:22px;max-width:520px;margin:14px auto;box-shadow:0 12px 30px rgba(0,0,0,0.35)}h2,h3{text-align:center;color:#0f1663}input{width:100%;padding:14px;margin:7px 0;border:2px solid #e0e0e0;border-radius:13px;font-size:16px}button{width:100%;padding:15px;background:#0f1663;color:white;border:none;border-radius:13px;font-size:17px;font-weight:bold;cursor:pointer}button:active{transform:scale(0.98)}table{width:100%;border-collapse:collapse;font-size:14px}th,td{padding:10px;border-bottom:1px solid #eee;text-align:left}.del{color:#d32f2f;text-decoration:none;font-weight:bold}a{color:#0f1663;font-weight:bold;text-decoration:none}.nav{display:flex;gap:8px;margin-top:14px}.nav a{flex:1;text-align:center;background:#eef0ff;padding:12px;border-radius:13px;font-size:14px}.msg{border:1px solid #eee;padding:11px;border-radius:13px;margin-bottom:9px;background:#fafafa}.swipe{display:flex;overflow-x:auto;scroll-snap-type:x mandatory;gap:14px;padding-bottom:6px}.swipe>div{min-width:100%;scroll-snap-align:start;border-radius:16px;padding:13px}audio{width:100%}@media(min-width:760px){.card{max-width:940px;padding:26px}.top h1{font-size:34px}}</style>"
 def kampala_now():
     return datetime.now(ZoneInfo("Africa/Kampala"))
 def get_db():
@@ -65,7 +66,7 @@ def q(sql,params=()):
     return []
 SHOPS={"1234":"Shop 1","5678":"Shop 2","9999":"ADMIN"}
 def header(t):
-    return "<div class=top><h1>HEAVEN CLASSIC FASHIONS</h1><p>"+t+"</p></div>"
+    return STYLE+"<div class=top><div class=logo>H</div><h1>HEAVEN CLASSIC FASHIONS</h1><p>"+t+"</p></div>"
 def make_chat(msgs,cid):
     html=""
     for m in reversed(msgs):
@@ -144,8 +145,8 @@ def shop():
         rows="<tr><td colspan=5>No sales yet today</td></tr>"
     page=header(shop_name.upper()+" - TODAY")
     page=page+"<div class=card><h2>"+shop_name+"</h2>"
-    page=page+"<div style=text-align:center;background:#e8eaf6;padding:12px;border-radius:12px>"
-    page=page+"<small>"+today+"</small><br><b style=font-size:22px>Today Total: UGX "+str(total)+"</b></div>"
+    page=page+"<div style=text-align:center;background:#e8eaf6;padding:14px;border-radius:14px>"
+    page=page+"<small>"+today+"</small><br><b style=font-size:24px>Today Total: UGX "+str(total)+"</b></div>"
     page=page+"<form method=POST style=margin-top:12px><input name=item placeholder=Item-name required>"
     page=page+"<input name=qty type=number placeholder=Qty value=1 required>"
     page=page+"<input name=price type=number placeholder=Price-UGX required><button>+ Add Sale</button></form>"
@@ -205,7 +206,116 @@ def admin():
     page=header("BOSS DASHBOARD - "+today)
     page=page+"<div class=card><h2>Admin - Boss Only</h2>"
     page=page+"<div style=display:flex;gap:10px;text-align:center>"
-    page=page+"<div style=flex:1;background:#1a237e;color:white;padding:14px;border-radius:14px><small>SHOP 1 TOTAL</small><br><b>UGX "+str(t1)+"</b></div>"
-    page=page+"<div style=flex:1;background:#b71c1c;color:white;padding:14px;border-radius:14px><small>SHOP 2 TOTAL</small><br><b>UGX "+str(t2)+"</b></div></div>"
-    page=page+"<div style=text-align:center;background:#FFF8E1;padding:12px;border-radius:12px;margin-top:10px><small>GRAND TOTAL TODAY</small><br><b style=font-size:24px>UGX "+str(gt)+"</b><br><b>"+winner+"</b></div>"
-    page
+    page=page+"<div style=flex:1;background:#0f1663;color:white;padding:15px;border-radius:15px><small>SHOP 1 TOTAL</small><br><b>UGX "+str(t1)+"</b></div>"
+    page=page+"<div style=flex:1;background:#b71c1c;color:white;padding:15px;border-radius:15px><small>SHOP 2 TOTAL</small><br><b>UGX "+str(t2)+"</b></div></div>"
+    page=page+"<div style=text-align:center;background:#FFF8E1;padding:13px;border-radius:13px;margin-top:11px><small>GRAND TOTAL TODAY</small><br><b style=font-size:26px>UGX "+str(gt)+"</b><br><b>"+winner+"</b></div>"
+    page=page+"<p style=text-align:center;font-size:14px>Best Seller Shop 1: <b>"+b1+"</b><br>Best Seller Shop 2: <b>"+b2+"</b></p>"
+    page=page+"<p style=text-align:center;color:#888;font-size:13px>Swipe sideways to see Shop 1 / Shop 2</p>"
+    page=page+"<div class=swipe><div style=background:#eef2ff><h3>SHOP 1 - Sales List</h3><p style=text-align:center>Total: UGX "+str(t1)+"</p><table><tr><th>Time</th><th>Item</th><th>Qty</th><th>Total</th><th></th></tr>"+r1+"</table></div>"
+    page=page+"<div style=background:#ffeeee><h3>SHOP 2 - Sales List</h3><p style=text-align:center>Total: UGX "+str(t2)+"</p><table><tr><th>Time</th><th>Item</th><th>Qty</th><th>Total</th><th></th></tr>"+r2+"</table></div></div>"
+    page=page+"<div class=nav><a href=/messages>Messages</a><a href=/records>Records 30 Days</a><a href=/logout>Logout</a></div></div>"
+    return page
+@app.route("/messages",methods=["GET","POST"])
+def messages():
+    if "shop" not in session:
+        return redirect("/")
+    me=session["shop"]
+    if request.method=="POST":
+        to_shop=request.form.get("to")
+        msg=request.form.get("message","").strip()
+        audio_data=request.form.get("audio_data","")
+        if me!="ADMIN":
+            to_shop="ADMIN"
+        now=kampala_now()
+        d=now.strftime("%Y-%m-%d")
+        tm=now.strftime("%H:%M")
+        if audio_data!="":
+            q("INSERT INTO messages (sender,receiver,message,date,time,msg_type,audio_data) VALUES (?,?,?,?,?,?,?)",(me,to_shop,"Voice message",d,tm,"voice",audio_data))
+        elif msg!="":
+            q("INSERT INTO messages (sender,receiver,message,date,time,msg_type,audio_data) VALUES (?,?,?,?,?,?,?)",(me,to_shop,msg,d,tm,"text",""))
+        return redirect("/messages")
+    if me=="ADMIN":
+        all_msgs=q("SELECT * FROM messages ORDER BY id DESC")
+    else:
+        all_msgs=q("SELECT * FROM messages WHERE sender=? OR receiver=? ORDER BY id DESC",(me,me))
+    chat1=[]
+    chat2=[]
+    for m in all_msgs:
+        if m["sender"] in ("ADMIN","Shop 1") and m["receiver"] in ("ADMIN","Shop 1"):
+            chat1.append(m)
+        if m["sender"] in ("ADMIN","Shop 2") and m["receiver"] in ("ADMIN","Shop 2"):
+            chat2.append(m)
+    js=voice_js()
+    if me=="ADMIN":
+        page=header("MESSAGES - BOSS")
+        page=page+"<div class=card><h2>Messages - Boss</h2><p style=text-align:center;color:#888>Swipe - Text + Voice</p>"
+        page=page+"<div class=swipe><div style=background:#eef2ff><h3>Chat: Boss - Shop 1</h3>"+make_chat(chat1,"Shop 1")+"</div>"
+        page=page+"<div style=background:#ffeeee><h3>Chat: Boss - Shop 2</h3>"+make_chat(chat2,"Shop 2")+"</div></div>"
+        page=page+"<div class=nav><a href=/admin>Back to Admin</a><a href=/logout>Logout</a></div></div>"+js
+        return page
+    my=chat1
+    to="Shop 1"
+    if me=="Shop 2":
+        my=chat2
+        to="Shop 2"
+    page=header("MESSAGES - "+me.upper())
+    page=page+"<div class=card><h2>Chat with Boss - "+me+"</h2><p style=text-align:center;color:#888>Text + Voice</p>"+make_chat(my,to)
+    page=page+"<div class=nav><a href=/shop>Back to Shop</a><a href=/logout>Logout</a></div></div>"+js
+    return page
+@app.route("/records")
+def records():
+    if "shop" not in session:
+        return redirect("/")
+    if session["shop"]!="ADMIN":
+        return redirect("/shop")
+    start=(kampala_now()-timedelta(days=30)).strftime("%Y-%m-%d")
+    sales=q("SELECT * FROM sales WHERE date>=? ORDER BY id DESC",(start,))
+    from collections import defaultdict
+    daily=defaultdict(lambda:{"Shop 1":0,"Shop 2":0})
+    for s in sales:
+        daily[s["date"]][s["shop"]]=daily[s["date"]][s["shop"]]+s["qty"]*s["price"]
+    rows=""
+    for d in sorted(daily.keys(),reverse=True):
+        s1=daily[d]["Shop 1"]
+        s2=daily[d]["Shop 2"]
+        rows=rows+"<tr><td>"+str(d)+"</td><td>UGX "+str(s1)+"</td><td>UGX "+str(s2)+"</td><td><b>UGX "+str(s1+s2)+"</b></td></tr>"
+    if rows=="":
+        rows="<tr><td colspan=4>No records</td></tr>"
+    page=header("RECORDS - LAST 30 DAYS")
+    page=page+"<div class=card><h2>Records - Last 30 Days</h2><table><tr><th>Date</th><th>Shop 1 Total</th><th>Shop 2 Total</th><th>Grand Total</th></tr>"+rows+"</table>"
+    page=page+"<div class=nav><a href=/admin>Back to Admin</a><a href=/logout>Logout</a></div></div>"
+    return page
+@app.route("/delete/<int:sid>")
+def delete(sid):
+    if "shop" not in session:
+        return redirect("/")
+    if session["shop"]=="ADMIN":
+        q("DELETE FROM sales WHERE id=?",(sid,))
+        return redirect("/admin")
+    q("DELETE FROM sales WHERE id=? AND shop=?",(sid,session["shop"]))
+    return redirect("/shop")
+@app.route("/logout")
+def logout():
+    session.clear()
+    return redirect("/")
+@app.route("/manifest.json")
+def manifest():
+    return {"name":"Heaven Classic Fashions","short_name":"Heaven","start_url":"/","display":"standalone","background_color":"#0f1663","theme_color":"#0f1663","icons":[{"src":"/icon.png","sizes":"512x512","type":"image/png"}]}
+@app.route("/icon.png")
+def icon():
+    from PIL import Image,ImageDraw,ImageFont
+    import io
+    img=Image.new("RGB",(512,512),"#0f1663")
+    d=ImageDraw.Draw(img)
+    d.ellipse([30,30,482,482],outline="#FFD700",width=12)
+    try:
+        font=ImageFont.truetype("DejaVuSans-Bold.ttf",200)
+    except:
+        font=ImageFont.load_default()
+    d.text((256,256),"H",fill="white",font=font,anchor="mm")
+    buf=io.BytesIO()
+    img.save(buf,format="PNG")
+    buf.seek(0)
+    return send_file(buf,mimetype="image/png")
+if __name__=="__main__":
+    app.run(host="0.0.0.0",port=int(os.environ.get("PORT",10000)))
