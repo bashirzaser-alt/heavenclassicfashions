@@ -1,4 +1,4 @@
-import os
+ import os
 import sqlite3
 from flask import Flask
 from flask import request
@@ -40,7 +40,7 @@ def init_db():
         cur.execute("CREATE TABLE IF NOT EXISTS messages (id INTEGER PRIMARY KEY AUTOINCREMENT, sender TEXT, receiver TEXT, message TEXT, date TEXT, time TEXT)")
     cur.close()
 def q(sql, params=()):
-    init_db()
+    db = get_db()
     db = get_db()
     if USE_PG:
         import psycopg2.extras
