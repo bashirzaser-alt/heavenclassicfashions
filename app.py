@@ -306,12 +306,12 @@ def messages():
         tm = now.strftime("%H:%M")
     if msg != "":
         recv = request.form.get("receiver", "ALL") if me == "ADMIN" else "ADMIN"
-        q("INSERT INTO messages (sender, receiver, message, date, time) VALUES (?,?,?,?,?)", (me, recv, msg, d, tm))
+        q("INSERT INTO messages (sender, receiver, message, date, time) VALUES (%s,%s,%s,%s,%s)", (me, recv, msg, d, tm))
         return redirect("/messages")
     if me == "ADMIN":
         all_msgs = q("SELECT * FROM messages ORDER BY id DESC")
     else:
-        all_msgs = q("SELECT * FROM messages WHERE sender=? OR receiver=? OR receiver='ALL' OR sender='ADMIN' ORDER BY id DESC", (me, me))
+        all_msgs = q("SELECT * FROM messages WHERE sender=%s OR receiver=%s OR receiver='ALL' OR sender='ADMIN' ORDER BY id DESC", (me, me))
     html = ""
     for m in reversed(all_msgs):
         html = html + "<div class=msg><b>" + str(m["sender"]) + "</b> "
