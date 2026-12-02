@@ -317,10 +317,17 @@ def messages():
         html = html + "<small>" + str(m["date"]) + " " + str(m["time"]) + "</small><br>"
         html = html + str(m["message"]) + "</div>"
     if html == "":
-        html = "<p>No messages yet</p>"
+           html = "<p>No messages yet</p>"
+shops = set()
+for m in all_msgs:
+    if m["sender"] != "ADMIN":
+        shops.add(m["sender"])
+    if m["receiver"] not in ("ADMIN", "ALL"):
+        shops.add(m["receiver"])
+shop_select = "<select name=receiver><option value=ALL>ALL Shops</option>" + "".join([f"<option>{s}</option>" for s in sorted(shops)]) + "</select>" if me == "ADMIN" else ""
     page = header("MESSAGES - " + me)
     page = page + "<div class=card><h2>Messages</h2>" + html
-    page = page + "<form method=POST>"
+    page = page + "<form method=POST>" + shop_select + "<br>"
     page = page + "<input name=message placeholder=Type-message>"
     page = page + "<button>Send Text</button></form>"
     page = page + "<p><a href=/shop>Shop</a> | "
