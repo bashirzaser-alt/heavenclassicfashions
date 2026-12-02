@@ -298,8 +298,10 @@ def admin():
 def messages():
     if "shop" not in session:
         return redirect("/")
-    me = session["shop"]
+        me = session["shop"]
     msg = ""
+    cutoff = (kampala_now() - timedelta(days=1)).strftime("%Y-%m-%d")
+    q("DELETE FROM messages WHERE date < ?", (cutoff,))
     if request.method == "POST":
         msg = request.form.get("message", "").strip()
         now = kampala_now()
