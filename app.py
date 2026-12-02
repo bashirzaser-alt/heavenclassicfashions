@@ -304,10 +304,8 @@ def messages():
         d = now.strftime("%Y-%m-%d")
         tm = now.strftime("%H:%M")
         if msg != "":
-        if me == "ADMIN":
-    q("INSERT INTO messages (sender, receiver, message, date, time) VALUES (?,?,?,?,?)", (me, "ALL", msg, d, tm))
-else:
-    q("INSERT INTO messages (sender, receiver, message, date, time) VALUES (?,?,?,?,?)", (me, "ADMIN", msg, d, tm))
+        recv = "ALL" if me == "ADMIN" else "ADMIN"
+        q("INSERT INTO messages (sender, receiver, message, date, time) VALUES (?,?,?,?,?)", (me, recv, msg, d, tm))
         return redirect("/messages")
     if me == "ADMIN":
         all_msgs = q("SELECT * FROM messages ORDER BY id DESC")
