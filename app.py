@@ -136,7 +136,8 @@ def login():
     p = p + "<input name=code "
     p = p + "placeholder=Enter-Shop-Code required>"
     p = p + "<button>Login</button></form></div>"
-    return header("ELEGANCE - CLASS - FASHION") + @app.route("/shop", methods=["GET", "POST"])
+    return header("ELEGANCE - CLASS - FASHION") + p
+@app.route("/shop", methods=["GET", "POST"])
 def shop():
     if "shop" not in session:
         return redirect("/")
@@ -239,6 +240,8 @@ def admin():
     page = page + "<a href=/records>Records</a> | "
     page = page + "<a href=/logout>Logout</a></p></div>"
     return page
+@app.route("/messages", methods=["GET", "POST"])
+def 
 @app.route("/messages", methods=["GET", "POST"])
 def messages():
     if "shop" not in session:
