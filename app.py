@@ -24,6 +24,28 @@ def get_db():
             g.db = sqlite3.connect("sales.db")
             g.db.row_factory = sqlite3.Row
     return g.db
+def send_monthly_report():
+    now = datetime.now()
+    last = now.replace(day=1) - timedelta(days=1)
+    month_str = last.strftime("%Y-%m")
+    month_name = last.strftime("%B %Y")
+    sales = q("SELECT * FROM sales WHERE date LIKE ?", (month_str + "%",))
+    if not sales:
+        return "No sales last month"
+    total = sum(s["qty"] * s["price"] for s in sales)
+    text = f"Heaven Classic Fashions - {month_name}\n\n"
+    for s in sales:
+        text += f"{s['date']} - {s['shop']} - {s['item']} - {s['qty']} x {s['price']:,} = {s['qty']*s['price']:,} UGX\n"
+    text += f"\nTOTAL: {total:,} UGX"
+    msg = MIMEText(text)
+    msg["Subject"] = f"Heaven Sales Report - {month_name}"
+    msg["From"] = os.environ.get("EMAIL_USER")
+    msg["To"] = os.environ.get("REPORT_TO")
+    with smtplib.SMTP_SSL("smtp.gmail.com", 465) as server:
+        server.login(os.environ.get("EMAIL_USER"), os.environ.get("EMAIL_PASS"))
+        server.send_message(msg)
+    q("DELETE FROM sales WHERE date LIKE ?", (month_str + "%",))
+    return f"Sent {month_name} and deleted it"
 @app.teardown_appcontext
 def close_db(e=None):
     db = g.pop("db", None)
