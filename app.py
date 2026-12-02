@@ -1,4 +1,6 @@
 import os
+import smtplib
+from email.mime.text import MIMEText
 import sqlite3
 from flask import Flask
 from flask import request
@@ -420,6 +422,11 @@ def delete(sid):
         return redirect("/admin")
     q("DELETE FROM sales WHERE id=? AND shop=?", (sid, session["shop"]))
     return redirect("/shop")
+@app.route("/send-report")
+def send_report_route():
+    if "shop" not in session or session["shop"] != "ADMIN":
+        return redirect("/")
+    return send_monthly_report()
 @app.route("/logout")
 def logout():
     session.clear()
