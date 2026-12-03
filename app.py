@@ -87,15 +87,67 @@ def send_monthly_report():
 
 SHOPS = {"1234": "Shop 1", "5678": "Shop 2", "9999": "ADMIN"}
 
-with app.app_context():
-    init_db()
+# ---- MESSAGES BOX - Shows on Shop and Admin pages ----
+def one_message_box(m):
+    return f"<div style='background:white;padding:10px;border-radius:10px;margin-bottom:8px'><b>{m['sender']}</b> <small>{m['date']} {m['time']}</small><br>{m['message']}</div>"
+
+def messages_box(me):
+    try:
+        cutoff = (kampala_now() - timedelta(days=1)).strftime("%Y-%m-%d")
+        q("DELETE FROM messages WHERE date < ?", (cutoff,))
+    except Exception:
+        pass
+    if me != "ADMIN":
+        msgs = q("SELECT * FROM messages WHERE sender='ADMIN' OR receiver='ALL' ORDER BY id DESC LIMIT 5", ())
+        html = "<div style='background:#fff3cd;padding:12px;border-radius:12px;margin-bottom:12px'><b>📩 MESSAGES FROM ADMIN</b><br><br>"
+        if not msgs:
+            html += "No new messages"
+        else:
+            for m in msgs:
+                html += one_message_box(m)
+        html += "<form method=POST action=/quick-reply><input name=message placeholder='Type reply to Admin...' required><button>Reply ➤</button></form>"
+        html += "<p><a href=/messages>Open Full Conversation →</a></p></div>"
+        return html
+    msgs1 = q("SELECT * FROM messages WHERE sender='Shop 1' OR receiver='Shop 1' OR receiver='ALL' ORDER BY id DESC LIMIT 5", ())
+    msgs2 = q("SELECT * FROM messages WHERE sender='Shop 2' OR receiver='Shop 2' ORDER BY id DESC LIMIT 5", ())
+    html = "<div style='background:#eef1ff;padding:12px;border-radius:12px;margin-bottom:12px'><b>📩 SHOP 1 MESSAGES</b><br><br>"
+    if not msgs1:
+        html += "No messages from Shop 1"
+    else:
+        for m in msgs1:
+            html += one_message_box(m)
+    html += "<form method=POST action=/quick-reply><input type=hidden name=receiver value='Shop 1'><input name=message placeholder='Reply to Shop 1...' required><button>Reply ➤</button></form></div>"
+    html += "<div style='background:#fff3cd;padding:12px;border-radius:12px;margin-bottom:12px'><b>📩 SHOP 2 MESSAGES</b><br><br>"
+    if not msgs2:
+        html += "No messages from Shop 2"
+    else:
+        for m in msgs2:
+            html += one_message_box(m)
+    html += "<form method=POST action=/quick-reply><input type=hidden name=receiver value='Shop 2'><input name=message placeholder='Reply to Shop 2...' required><button>Reply ➤</button></form></div>"
+    return html
+
+@app.route("/quick-reply", methods=["POST"])
+def quick_reply():
+    if "shop" not in session:
+        return redirect("/")
+    me = session["shop"]
+    msg = request.form.get("message", "").strip()
+    if msg != "":
+        now = kampala_now()
+        d = now.strftime("%Y-%m-%d")
+        tm = now.strftime("%H:%M")
+        recv = request.form.get("receiver", "ALL") if me == "ADMIN" else "ADMIN"
+        q("INSERT INTO messages (sender, receiver, message, date, time) VALUES (?,?,?,?,?)", (me, recv, msg, d, tm))
+    if me == "ADMIN":
+        return redirect("/admin")
+    return redirect("/shop")
+
 def header(t):
     s = ""
     s = s + "<!DOCTYPE html><html><head><meta name='viewport' content='width=device-width,initial-scale=1'>"
     s = s + "<title>" + t + "</title><style>"
     s = s + "body{background:#0f1663;font-family:Arial;margin:0;padding:0}"
     s = s + "body{min-height:100vh;display:flex;flex-direction:column}"
-    s = s + ".card{flex:1;display:flex;flex-direction:column;justify-content:center}"
     s = s + ".top{text-align:center;color:white;margin:0;padding:18px 14px 14px}"
     s = s + ".top h1{font-family:Georgia,'Times New Roman',serif;font-weight:400;font-size:34px;line-height:1.15;letter-spacing:4px;color:#FFD700;text-shadow:0 2px 8px rgba(0,0,0,.4);margin:12px 0 0;text-transform:uppercase}"
     s = s + ".brand-line{width:70px;height:2px;background:linear-gradient(90deg,transparent,#FFD700,transparent);margin:12px auto 0}"
@@ -113,7 +165,7 @@ def header(t):
     s = s + "body{overflow-x:hidden}"
     s = s + "@media(min-width:768px){body{background:#0a0f4d;padding:28px}.top{padding:16px 0 22px}.top h1{font-size:44px;letter-spacing:8px}.card{max-width:1100px;margin:0 auto;padding:36px 42px;border-radius:22px;box-shadow:0 20px 50px rgba(0,0,0,.35)}input{font-size:18px}table{font-size:17px}th,td{padding:14px 12px}}"
     s = s + "</style></head><body>"
-    s = s + "<div class='top'><div class='logo'>H</div><h1>HEAVEN CLASSIC FASHIONS</h1><div class='brand-line'></div></div><div class='card'>"
+    s = s + "<div class='top'><div class='logo'>H</div><h1>HEAVEN CLASSIC FASHIONS</h1><div class='brand-line'></div></div>"
     return s
 
 @app.route("/", methods=["GET", "POST"])
@@ -125,13 +177,12 @@ def login():
             if session["shop"] == "ADMIN":
                 return redirect("/admin")
             return redirect("/shop")
-        return header("WELCOME") + "<div class=card><h2>Login</h2><p style='text-align:center;color:red'>Wrong code</p></div>"
+        return header("WELCOME") + "<div class=card><h2>Login</h2><p style='text-align:center;color:red'>Wrong code</p><p style='text-align:center'><a href=/>Try Again</a></p></div>"
     p = "<div class=card><h2>Welcome Back</h2>"
     p = p + "<form method=POST>"
     p = p + "<input name=code placeholder=Enter-Shop-Code required>"
     p = p + "<button>Login</button></form></div>"
     return header("ELEGANCE - CLASS - FASHION") + p
-
 @app.route("/shop", methods=["GET", "POST"])
 def shop():
     if "shop" not in session:
@@ -157,7 +208,9 @@ def shop():
     if rows == "":
         rows = "<tr><td colspan=5>No sales yet today</td></tr>"
     page = header(shop_name.upper() + " - TODAY")
-    page += f"<div class=card><h2>{shop_name}</h2><p>{today}</p><p><b>Today Total: UGX {total:,}</b></p>"
+    page += f"<div class=card><h2>{shop_name}</h2><p>{today}</p>"
+    page += messages_box(shop_name)
+    page += f"<p><b>Today Total: UGX {total:,}</b></p>"
     page += "<form method=POST><input name=item placeholder=Item-name required><input name=qty type=number placeholder=Qty required><input name=price type=number placeholder=Price-UGX required><button>+ Add Sale</button></form>"
     page += "<h3>What You Sold Today</h3><table><tr><th>Time</th><th>Item</th><th>Qty</th><th>Total</th><th></th></tr>" + rows + "</table>"
     page += "<p><a href=/messages>Messages</a> | <a href=/logout>Logout</a></p></div>"
@@ -214,6 +267,7 @@ def admin():
             s2txt = "Nothing sold yet"
         page = header("BOSS DASHBOARD - " + today)
         page += "<div class=card><h2>Admin - Boss Only</h2>"
+        page += messages_box("ADMIN")
         page += f"<p>Shop 1 Total: UGX {t1:,}</p>"
         page += f"<p>Shop 2 Total: UGX {t2:,}</p>"
         page += f"<p><b>Grand Total: UGX {t1 + t2:,}</b></p>"
@@ -225,7 +279,8 @@ def admin():
         page += "<p><a href=/messages>Messages</a> | <a href=/records>Records</a> | <a href=/logout>Logout</a></p></div>"
         return page
     except Exception as e:
-        return f"ADMIN ERROR: {e}" 
+        return f"ADMIN ERROR: {e}"
+
 @app.route("/messages", methods=["GET", "POST"])
 def messages():
     if "shop" not in session:
@@ -265,7 +320,6 @@ def messages():
     back = "/admin" if me == "ADMIN" else "/shop"
     page = page + f"<p><a href={back}>Back</a> | <a href=/logout>Logout</a></p></div>"
     return page
-
 @app.route("/delete/<int:sale_id>")
 def delete_sale(sale_id):
     if "shop" not in session:
@@ -307,8 +361,9 @@ def send_report_route():
         return redirect("/")
     return send_monthly_report()
 
+with app.app_context():
+    init_db()
+
 if __name__ == "__main__":
-    with app.app_context():
-        init_db()
     port = int(os.environ.get("PORT", 5000))
     app.run(host="0.0.0.0", port=port)
