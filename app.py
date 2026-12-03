@@ -165,55 +165,67 @@ def shop():
 
 @app.route("/admin")
 def admin():
-    if "shop" not in session:
-        return redirect("/")
-    if session["shop"] != "ADMIN":
-        return redirect("/")
-    today = kampala_now().strftime("%Y-%m-%d")
-    sales = q("SELECT * FROM sales WHERE date=? ORDER BY id DESC", (today,))
-    t1 = 0
-    t2 = 0
-    list1 = ""
-    list2 = ""
-    sum1 = {}
-    sum2 = {}
-    for s in sales:
-        amt = s["qty"] * s["price"]
-        txt = f"<tr><td>{s['time']}</td><td>{s['item']}</td><td>{s['qty']}</td><td>UGX {amt:,}</td><td><a class=del href=/delete/{s['id']}>Delete</a></td></tr>"
-        if s["shop"] == "Shop 1":
-            t1 = t1 + amt
-            list1 = list1 + txt
-            sum1[s["item"]] = sum1.get(s["item"], 0) + s["qty"]
-        else:
-            t2 = t2 + amt
-            list2 = list2 + txt
-            sum2[s["item"]] = sum2.get(s["item"], 0) + s["qty"]
-    if list1 == "":
-        list1 = "<tr><td colspan=5>No sales yet</td></tr>"
-    if list2 == "":
-        list2 = "<tr><td colspan=5>No sales yet</td></tr>"
-    s1txt = ""
-    for k in sum1:
-        s1txt = s1txt + str(k) + " x " + str(sum1[k]) + "<br>"
-    s2txt = ""
-    for k in sum2:
-        s2txt = s2txt + str(k) + " x " + str(sum2[k]) + "<br>"
-    if s1txt == "":
-        s1txt = "Nothing sold yet"
-    if s2txt == "":
-        s2txt = "Nothing sold yet"
-    page = header("BOSS DASHBOARD - " + today)
-    page += "<div class=card><h2>Admin - Boss Only</h2>"
-    page += f"<p>Shop 1 Total: UGX {t1:,}</p>"
-    page += f"<p>Shop 2 Total: UGX {t2:,}</p>"
-    page += f"<p><b>Grand Total: UGX {t1 + t2:,}</b></p>"
-    page += "<h3>What Each Shop Sold</h3>"
-    page += f"<p><b>SHOP 1 SOLD:</b><br>{s1txt}</p>"
-    page += f"<p><b>SHOP 2 SOLD:</b><br>{s2txt}</p>"
-    page += f"<h3>SHOP 1 Full List</h3><table>{list1}</table>"
-    page += f"<h3>SHOP 2 Full List</h3><table>{list2}</table>"
-    page += "<p><a href=/messages>Messages</a> | <a href=/records>Records</a> | <a href=/logout>Logout</a></p></div>"
-    return 
+    try:
+        if "shop" not in session:
+            return redirect("/")
+        if session["shop"] != "ADMIN":
+            return redirect("/")
+        today = kampala_now().strftime("%Y-%m-%d")
+        sales = q("SELECT * FROM sales WHERE date=? ORDER BY id DESC", (today,))
+        t1 = 0
+        t2 = 0
+        list1 = ""
+        list2 = ""
+        sum1 = {}
+        sum2 = {}
+        for s in sales:
+            try:
+                qty = int(s["qty"] or 0)
+                price = int(s["price"] or 0)
+                amt = qty * price
+                shopname = str(s["shop"] or "")
+                itemname = str(s["item"] or "")
+                timetxt = str(s["time"] or "")
+                sid = s["id"]
+            except Exception:
+                continue
+            txt = f"<tr><td>{timetxt}</td><td>{itemname}</td><td>{qty}</td><td>UGX {amt:,}</td><td><a class=del href=/delete/{sid}>Delete</a></td></tr>"
+            if shopname == "Shop 1":
+                t1 = t1 + amt
+                list1 = list1 + txt
+                sum1[itemname] = sum1.get(itemname, 0) + qty
+            else:
+                t2 = t2 + amt
+                list2 = list2 + txt
+                sum2[itemname] = sum2.get(itemname, 0) + qty
+        if list1 == "":
+            list1 = "<tr><td colspan=5>No sales yet</td></tr>"
+        if list2 == "":
+            list2 = "<tr><td colspan=5>No sales yet</td></tr>"
+        s1txt = ""
+        for k in sum1:
+            s1txt = s1txt + str(k) + " x " + str(sum1[k]) + "<br>"
+        s2txt = ""
+        for k in sum2:
+            s2txt = s2txt + str(k) + " x " + str(sum2[k]) + "<br>"
+        if s1txt == "":
+            s1txt = "Nothing sold yet"
+        if s2txt == "":
+            s2txt = "Nothing sold yet"
+        page = header("BOSS DASHBOARD - " + today)
+        page += "<div class=card><h2>Admin - Boss Only</h2>"
+        page += f"<p>Shop 1 Total: UGX {t1:,}</p>"
+        page += f"<p>Shop 2 Total: UGX {t2:,}</p>"
+        page += f"<p><b>Grand Total: UGX {t1 + t2:,}</b></p>"
+        page += "<h3>What Each Shop Sold</h3>"
+        page += f"<p><b>SHOP 1 SOLD:</b><br>{s1txt}</p>"
+        page += f"<p><b>SHOP 2 SOLD:</b><br>{s2txt}</p>"
+        page += f"<h3>SHOP 1 Full List</h3><table>{list1}</table>"
+        page += f"<h3>SHOP 2 Full List</h3><table>{list2}</table>"
+        page += "<p><a href=/messages>Messages</a> | <a href=/records>Records</a> | <a href=/logout>Logout</a></p></div>"
+        return page
+    except Exception as e:
+        return f"ADMIN ERROR: {e}" 
 @app.route("/messages", methods=["GET", "POST"])
 def messages():
     if "shop" not in session:
