@@ -101,31 +101,30 @@ def messages_box(me):
         pass
     if me != "ADMIN":
         msgs = q("SELECT * FROM messages WHERE sender='ADMIN' OR receiver='ALL' ORDER BY id DESC LIMIT 5", ())
-        html = "<div style='background:#fff3cd;padding:12px;border-radius:12px;margin-bottom:12px'><b>📩 MESSAGES FROM ADMIN</b><br><br>"
+        html = "<div style='background:#fff3cd;padding:12px;border-radius:12px;margin-bottom:12px'><b>Messages</b><br><br>"
         if not msgs:
             html += "No new messages"
         else:
             for m in msgs:
                 html += one_message_box(m)
-        html += "<form method=POST action=/quick-reply><input name=message placeholder='Type to Boss: this one is over, not moving, leave it...' required><button>Reply ➤</button></form>"
-        html += "<p><a href=/messages>Open Full Conversation →</a></p></div>"
+        html += "</div>"
         return html
     msgs1 = q("SELECT * FROM messages WHERE sender='Shop 1' OR receiver='Shop 1' OR receiver='ALL' ORDER BY id DESC LIMIT 5", ())
     msgs2 = q("SELECT * FROM messages WHERE sender='Shop 2' OR receiver='Shop 2' ORDER BY id DESC LIMIT 5", ())
-    html = "<div style='background:#eef1ff;padding:12px;border-radius:12px;margin-bottom:12px'><b>📩 SHOP 1 MESSAGES</b><br><br>"
+    html = "<div style='background:#eef1ff;padding:12px;border-radius:12px;margin-bottom:12px'><b>SHOP 1 MESSAGES</b><br><br>"
     if not msgs1:
         html += "No messages from Shop 1"
     else:
         for m in msgs1:
             html += one_message_box(m)
-    html += "<form method=POST action=/quick-reply><input type=hidden name=receiver value='Shop 1'><input name=message placeholder='Reply to Shop 1...' required><button>Reply ➤</button></form></div>"
-    html += "<div style='background:#fff3cd;padding:12px;border-radius:12px;margin-bottom:12px'><b>📩 SHOP 2 MESSAGES</b><br><br>"
+    html += "<form method=POST action=/quick-reply><input type=hidden name=receiver value='Shop 1'><input name=message placeholder='Type message...' required><button>Reply</button></form></div>"
+    html += "<div style='background:#fff3cd;padding:12px;border-radius:12px;margin-bottom:12px'><b>SHOP 2 MESSAGES</b><br><br>"
     if not msgs2:
         html += "No messages from Shop 2"
     else:
         for m in msgs2:
             html += one_message_box(m)
-    html += "<form method=POST action=/quick-reply><input type=hidden name=receiver value='Shop 2'><input name=message placeholder='Reply to Shop 2...' required><button>Reply ➤</button></form></div>"
+    html += "<form method=POST action=/quick-reply><input type=hidden name=receiver value='Shop 2'><input name=message placeholder='Type message...' required><button>Reply</button></form></div>"
     return html
 
 @app.route("/quick-reply", methods=["POST"])
@@ -152,13 +151,36 @@ def upload_photo():
     f = request.files.get("photo")
     if f and f.filename != "":
         data = f.read()
-        if len(data) > 800000:
-            return "Photo too big, take again"
-        b64 = base64.b64encode(data).decode()
-        mime = f.mimetype or "image/jpeg"
-        img = f"data:{mime};base64,{b64}"
-        now = kampala_now()
-        q("INSERT INTO photos (shop, caption, image, date, time) VALUES (?,?,?,?,?)", (me, caption, img, now.strftime("%Y-%m-%d"), now.strftime("%H:%M")))
+        if len(data) <= 800000:
+            b64 = base64.b64encode(data).decode()
+            mime = f.mimetype or "image/jpeg"
+            img = f"data:{mime};base64,{b64}"
+            now = kampala_now()
+            q("INSERT INTO photos (shop, caption, image, date, time) VALUES (?,?,?,?,?)", (me, caption, img, now.strftime("%Y-%m-%d"), now.strftime("%H:%M")))
+    return redirect("/shop")
+
+@app.route("/send-whatsapp", methods=["POST"])
+def send_whatsapp():
+    if "shop" not in session:
+        return redirect("/")
+    if session["shop"] == "ADMIN":
+        return redirect("/admin")
+    me = session["shop"]
+    now = kampala_now()
+    d = now.strftime("%Y-%m-%d")
+    tm = now.strftime("%H:%M")
+    msg = request.form.get("message", "").strip()
+    if msg != "":
+        q("INSERT INTO messages (sender, receiver, message, date, time) VALUES (?,?,?,?,?)", (me, "ADMIN", msg, d, tm))
+    f = request.files.get("photo")
+    if f and f.filename != "":
+        data = f.read()
+        if len(data) <= 800000:
+            b64 = base64.b64encode(data).decode()
+            mime = f.mimetype or "image/jpeg"
+            img = f"data:{mime};base64,{b64}"
+            caption = msg if msg != "" else "Photo"
+            q("INSERT INTO photos (shop, caption, image, date, time) VALUES (?,?,?,?,?)", (me, caption, img, d, tm))
     return redirect("/shop")
 
 def photos_box(me):
@@ -168,25 +190,42 @@ def photos_box(me):
     except Exception:
         pass
     if me != "ADMIN":
-        html = "<div style='background:#e8f5e9;padding:12px;border-radius:12px;margin-bottom:12px'><b>📷 FASHION FINISHED? TAKE PHOTO</b><br><small>If a fashion is over or getting over, take photo so Boss knows exactly which one</small><br><br>"
-        html += "<form method=POST action=/upload-photo enctype=multipart/form-data><input name=caption placeholder='Which fashion? e.g. Long red dress finished'><input type=file name=photo accept='image/*' capture='camera' required><button>📷 Send Photo to Boss</button></form>"
-        msgs = q("SELECT * FROM photos WHERE shop=? ORDER BY id DESC LIMIT 3", (me,))
-        if msgs:
-            html += "<br><b>Your photos sent:</b><br>"
-            for p in msgs:
-                html += f"<div style='background:white;padding:8px;border-radius:10px;margin-bottom:8px'><b>{p['caption']}</b> <small>{p['date']} {p['time']}</small><br><img src=\"{p['image']}\" style='width:100%;border-radius:10px;margin-top:6px'></div>"
-        html += "</div>"
-        return html
+        return ""
     html = ""
     for shopname in ["Shop 1", "Shop 2"]:
         msgs = q("SELECT * FROM photos WHERE shop=? ORDER BY id DESC LIMIT 5", (shopname,))
-        html += f"<div style='background:#e8f5e9;padding:12px;border-radius:12px;margin-bottom:12px'><b>📷 PHOTOS FROM {shopname.upper()} - Fashion Finished</b><br><br>"
+        html += f"<div style='background:#e8f5e9;padding:12px;border-radius:12px;margin-bottom:12px'><b>PHOTOS FROM {shopname.upper()}</b><br><br>"
         if not msgs:
             html += "No photos yet"
         else:
             for p in msgs:
                 html += f"<div style='background:white;padding:8px;border-radius:10px;margin-bottom:8px'><b>{p['caption']}</b> <small>{p['date']} {p['time']}</small><br><img src=\"{p['image']}\" style='width:100%;border-radius:10px;margin-top:6px'></div>"
         html += "</div>"
+    return html
+
+def whatsapp_box(me):
+    if me == "ADMIN":
+        return messages_box(me) + photos_box(me)
+    try:
+        cutoff = (kampala_now() - timedelta(days=1)).strftime("%Y-%m-%d")
+        q("DELETE FROM messages WHERE date < ?", (cutoff,))
+        q("DELETE FROM photos WHERE date < ?", (cutoff,))
+    except Exception:
+        pass
+    html = messages_box(me)
+    html += """
+    <form method=POST action=/send-whatsapp enctype=multipart/form-data style='display:flex;gap:6px;align-items:center;background:white;padding:8px;border-radius:30px;border:1px solid #ddd'>
+      <input name=message placeholder='Type message...' style='flex:1;border:none;outline:none;margin:0;padding:12px 10px;font-size:16px;border-radius:20px;background:#f0f0f0'>
+      <input type=file id=camInput name=photo accept='image/*' capture='environment' style='display:none' onchange="document.getElementById('photoName').innerText='Photo ready';document.getElementById('photoName').style.display='block'">
+      <label for=camInput style='width:48px;height:48px;min-width:48px;background:#e8f5e9;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:24px;cursor:pointer'>📷</label>
+      <button type=submit style='width:48px;height:48px;min-width:48px;border-radius:50%;padding:0;font-size:20px'>➤</button>
+    </form>
+    <p id=photoName style='display:none;text-align:center;color:green;font-weight:bold;margin:6px 0 0'></p>
+    """
+    pics = q("SELECT * FROM photos WHERE shop=? ORDER BY id DESC LIMIT 3", (me,))
+    if pics:
+        for p in pics:
+            html += f"<div style='background:white;padding:8px;border-radius:10px;margin-top:8px'><b>{p['caption']}</b><br><img src=\"{p['image']}\" style='width:100%;border-radius:10px;margin-top:6px'></div>"
     return html
 
 def header(t):
@@ -248,31 +287,18 @@ def shop():
     sales = q("SELECT * FROM sales WHERE shop=? AND date=? ORDER BY id DESC", (shop_name, today))
     total = 0
     rows = ""
-    sold_summary = ""
-    summary = {}
     for s in sales:
         amt = s["qty"] * s["price"]
         total = total + amt
-        summary[s["item"]] = summary.get(s["item"], 0) + s["qty"]
         rows += f"<tr><td>{s['time']}</td><td>{s['item']}</td><td>{s['qty']}</td><td>UGX {amt:,}</td><td><a class=del href=/delete/{s['id']}>Delete</a></td></tr>"
     if rows == "":
         rows = "<tr><td colspan=5>No sales yet today</td></tr>"
-    for k in summary:
-        sold_summary += f"{k} x {summary[k]}<br>"
-    if sold_summary == "":
-        sold_summary = "Nothing sold yet"
     page = header(shop_name.upper() + " - TODAY")
     page += f"<div class=card><h2>{shop_name}</h2><p>{today}</p>"
-    # 1. TOP - WHAT IS SOLD
-    page += f"<div style='background:#eef1ff;padding:12px;border-radius:12px;margin-bottom:12px'><b>🧾 WHAT IS SOLD TODAY</b><br><br>{sold_summary}<br><b>Today Total: UGX {total:,}</b></div>"
-    page += "<form method=POST><input name=item placeholder=Item-name e.g. Long dress required><input name=qty type=number placeholder=Qty required><input name=price type=number placeholder=Price-UGX required><button>+ Add Sale</button></form>"
-    # 2. MIDDLE - MESSAGES + CAMERA TOGETHER
-    page += "<div style='border:2px solid #0f1663;border-radius:14px;padding:10px;margin:12px 0'><h3 style='margin:5px 0'>💬 Tell Boss + 📷 Show Fashion</h3><p style='text-align:center;font-size:14px'>Type if fashion is over, not moving, leave it, etc. Take photo so Boss knows exactly which one.</p>"
-    page += messages_box(shop_name)
-    page += photos_box(shop_name)
-    page += "</div>"
-    # 3. BOTTOM - LIST
-    page += "<h3>List - What You Sold Today</h3><table><tr><th>Time</th><th>Item</th><th>Qty</th><th>Total</th><th></th></tr>" + rows + "</table>"
+    page += f"<p><b>Today Total: UGX {total:,}</b></p>"
+    page += "<form method=POST><input name=item placeholder=Item-name required><input name=qty type=number placeholder=Qty required><input name=price type=number placeholder=Price-UGX required><button>+ Add Sale</button></form>"
+    page += whatsapp_box(shop_name)
+    page += "<h3>What You Sold Today</h3><table><tr><th>Time</th><th>Item</th><th>Qty</th><th>Total</th><th></th></tr>" + rows + "</table>"
     page += "<p><a href=/messages>Messages</a> | <a href=/logout>Logout</a></p></div>"
     return page
 
