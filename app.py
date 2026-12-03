@@ -2,20 +2,18 @@ import os
 import smtplib
 from email.mime.text import MIMEText
 import sqlite3
-from flask import Flask
-from flask import request
-from flask import redirect
-from flask import session
-from flask import g
-from datetime import datetime
-from datetime import timedelta
+from flask import Flask, request, redirect, session, g
+from datetime import datetime, timedelta
 from zoneinfo import ZoneInfo
+
 app = Flask(__name__)
 app.secret_key = "heaven-123"
 DATABASE_URL = os.environ.get("DATABASE_URL")
 USE_PG = bool(DATABASE_URL)
+
 def kampala_now():
     return datetime.now(ZoneInfo("Africa/Kampala"))
+
 def get_db():
     if "db" not in g:
         if USE_PG:
@@ -26,8 +24,46 @@ def get_db():
             g.db = sqlite3.connect("sales.db")
             g.db.row_factory = sqlite3.Row
     return g.db
+
+@app.teardown_appcontext
+def close_db(e=None):
+    db = g.pop("db", None)
+    if db is not None:
+        db.close()
+
+def init_db():
+    db = get_db()
+    cur = db.cursor()
+    if USE_PG:
+        cur.execute("CREATE TABLE IF NOT EXISTS sales (id SERIAL PRIMARY KEY, shop TEXT, item TEXT, qty INTEGER, price INTEGER, date TEXT, time TEXT)")
+        cur.execute("CREATE TABLE IF NOT EXISTS messages (id SERIAL PRIMARY KEY, sender TEXT, receiver TEXT, message TEXT, date TEXT, time TEXT)")
+    else:
+        cur.execute("CREATE TABLE IF NOT EXISTS sales (id INTEGER PRIMARY KEY AUTOINCREMENT, shop TEXT, item TEXT, qty INTEGER, price INTEGER, date TEXT, time TEXT)")
+        cur.execute("CREATE TABLE IF NOT EXISTS messages (id INTEGER PRIMARY KEY AUTOINCREMENT, sender TEXT, receiver TEXT, message TEXT, date TEXT, time TEXT)")
+    if not USE_PG:
+        db.commit()
+    cur.close()
+
+def q(sql, params=()):
+    db = get_db()
+    if USE_PG:
+        import psycopg2.extras
+        cur = db.cursor(cursor_factory=psycopg2.extras.RealDictCursor)
+        cur.execute(sql.replace("?", "%s"), params)
+    else:
+        cur = db.cursor()
+        cur.execute(sql, params)
+    if sql.strip().upper().startswith("SELECT"):
+        rows = cur.fetchall()
+        cur.close()
+        return rows
+    if not USE_PG:
+        db.commit()
+    cur.close()
+    return []
+
 def send_monthly_report():
-    now = datetime.now()
+    now = kampala_now()
     last = now.replace(day=1) - timedelta(days=1)
     month_str = last.strftime("%Y-%m")
     month_name = last.strftime("%B %Y")
@@ -48,159 +84,38 @@ def send_monthly_report():
         server.send_message(msg)
     q("DELETE FROM sales WHERE date LIKE ?", (month_str + "%",))
     return f"Sent {month_name} and deleted it"
-@app.teardown_appcontext
-def close_db(e=None):
-    db = g.pop("db", None)
-    if db is not None:
-        db.close()
-def init_db():
-    db = get_db()
-    cur = db.cursor()
-    if USE_PG:
-        cur.execute("CREATE TABLE IF NOT EXISTS sales (id SERIAL PRIMARY KEY, shop TEXT, item TEXT, qty INTEGER, price INTEGER, date TEXT, time TEXT)")
-        cur.execute("CREATE TABLE IF NOT EXISTS messages (id SERIAL PRIMARY KEY, sender TEXT, receiver TEXT, message TEXT, date TEXT, time TEXT)")
-    else:
-        cur.execute("CREATE TABLE IF NOT EXISTS sales (id INTEGER PRIMARY KEY AUTOINCREMENT, shop TEXT, item TEXT, qty INTEGER, price INTEGER, date TEXT, time TEXT)")
-        cur.execute("CREATE TABLE IF NOT EXISTS messages (id INTEGER PRIMARY KEY AUTOINCREMENT, sender TEXT, receiver TEXT, message TEXT, date TEXT, time TEXT)")
-    cur.close()
-def q(sql, params=()):
-    db = get_db()
-    db = get_db()
-    if USE_PG:
-        import psycopg2.extras
-        cur = db.cursor(cursor_factory=psycopg2.extras.RealDictCursor)
-        cur.execute(sql.replace("?", "%s"), params)
-    else:
-        cur = db.cursor()
-        cur.execute(sql, params)
-    if sql.strip().upper().startswith("SELECT"):
-        rows = cur.fetchall()
-        cur.close()
-        return rows
-    if not USE_PG:
-        db.commit()
-    cur.close()
-    return []
-SHOPS = {"1234": "Shop 1", "5678": "Shop 2", "9999": "ADMIN"} 
-with app.app_context():
-    q("DROP TABLE IF EXISTS messages")
-    if USE_PG:
-        q("CREATE TABLE IF NOT EXISTS messages (id SERIAL PRIMARY KEY, sender TEXT, receiver TEXT, message TEXT, date TEXT, time TEXT)")
-    else:
-        q("CREATE TABLE IF NOT EXISTS messages (id INTEGER PRIMARY KEY AUTOINCREMENT, sender TEXT, receiver TEXT, message TEXT, date TEXT, time TEXT)")
 
+SHOPS = {"1234": "Shop 1", "5678": "Shop 2", "9999": "ADMIN"}
+
+with app.app_context():
+    init_db()
 def header(t):
     s = ""
     s = s + "<!DOCTYPE html><html><head><meta name='viewport' content='width=device-width,initial-scale=1'>"
     s = s + "<title>" + t + "</title><style>"
-    s = s + "body{background:#0f1663;"
-    s = s + "font-family:Arial;"
-    s = s + "margin:0;padding:0}"
-    s = s + "body{min-height:100vh;"
-    s = s + "display:flex;flex-direction:column}"
-    s = s + ".card{flex:1;display:flex;"
-    s = s + "flex-direction:column;"
-    s = s + "justify-content:center}"
-    s = s + ".top{text-align:center;"
-    s = s + "color:white;"
-    s = s + "margin:0;"
-    s = s + "padding:18px 14px 14px}"
-    s = s + ".top h1{font-family:Georgia,'Times New Roman',serif;"
-    s = s + "font-weight:400;"
-    s = s + "font-size:34px;"
-    s = s + "line-height:1.15;"
-    s = s + "letter-spacing:4px;"
-    s = s + "color:#FFD700;"
-    s = s + "text-shadow:0 2px 8px rgba(0,0,0,.4);"
-    s = s + "margin:12px 0 0;"
-    s = s + "text-transform:uppercase}"
-    s = s + ".brand-line{width:70px;"
-    s = s + "height:2px;"
-    s = s + "background:linear-gradient(90deg,transparent,#FFD700,transparent);"
-    s = s + "margin:12px auto 0}"
-    s = s + ".logo{width:82px;"
-    s = s + "height:82px;"
-    s = s + "background:linear-gradient(135deg,#FFF176,#FFD700,#FF8F00);"
-    s = s + "border-radius:50%;"
-    s = s + "display:flex;"
-    s = s + "align-items:center;"
-    s = s + "justify-content:center;"
-    s = s + "font-size:42px;"
-    s = s + "font-weight:900;"
-    s = s + "font-family:Georgia,serif;"
-    s = s + "color:#0f1663;"
-    s = s + "margin:0 auto;"
-    s = s + "border:3px solid #fff;"
-    s = s + "box-shadow:0 10px 25px rgba(0,0,0,.35),"
-    s = s + "inset 0 2px 6px rgba(255,255,255,.8);"
-    s = s + "text-shadow:0 1px 0 #fff}"
-    s = s + ".card{background:white;"
-    s = s + "border-radius:0;"
-    s = s + "max-width:100%;"
-    s = s + "margin:0;"
-    s = s + "padding:22px;"
-    s = s + "color:#222}"
-    s = s + "h2,h3{text-align:center;"
-    s = s + "color:#0f1663}"
-    s = s + "input{width:100%;"
-    s = s + "padding:14px;"
-    s = s + "margin:7px 0;"
-    s = s + "border:2px solid #e0e0e0;"
-    s = s + "border-radius:13px;"
-    s = s + "font-size:16px}"
-    s = s + "button{width:100%;"
-    s = s + "padding:15px;"
-    s = s + "background:#0f1663;"
-    s = s + "color:white;"
-    s = s + "border:none;"
-    s = s + "border-radius:13px;"
-    s = s + "font-size:17px;"
-    s = s + "font-weight:bold}"
-    s = s + "table{width:100%;"
-    s = s + "border-collapse:collapse;"
-    s = s + "font-size:15px}"
-    s = s + "th,td{padding:10px;"
-    s = s + "border-bottom:1px solid #eee;"
-    s = s + "text-align:left}"
-    s = s + "a{color:#0f1663;"
-    s = s + "font-weight:bold;"
-    s = s + "text-decoration:none}"
-    s = s + ".del{color:#d32f2f;"
-    s = s + "background:#ffebeb;"
-    s = s + "border:1px solid #ffcaca;"
-    s = s + "padding:7px 14px;"
-    s = s + "border-radius:9px;"
-    s = s + "display:inline-block;"
-    s = s + "text-decoration:none;"
-    s = s + "font-size:14px;"
-    s = s + "font-weight:bold;"
-    s = s + "white-space:nowrap}"
-    s = s + ".msg{border:1px solid #eee;"
-    s = s + "padding:11px;"
-    s = s + "border-radius:13px;"
-    s = s + "margin-bottom:9px;"
-    s = s + "box-sizing:border-box}"
+    s = s + "body{background:#0f1663;font-family:Arial;margin:0;padding:0}"
+    s = s + "body{min-height:100vh;display:flex;flex-direction:column}"
+    s = s + ".card{flex:1;display:flex;flex-direction:column;justify-content:center}"
+    s = s + ".top{text-align:center;color:white;margin:0;padding:18px 14px 14px}"
+    s = s + ".top h1{font-family:Georgia,'Times New Roman',serif;font-weight:400;font-size:34px;line-height:1.15;letter-spacing:4px;color:#FFD700;text-shadow:0 2px 8px rgba(0,0,0,.4);margin:12px 0 0;text-transform:uppercase}"
+    s = s + ".brand-line{width:70px;height:2px;background:linear-gradient(90deg,transparent,#FFD700,transparent);margin:12px auto 0}"
+    s = s + ".logo{width:82px;height:82px;background:linear-gradient(135deg,#FFF176,#FFD700,#FF8F00);border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:42px;font-weight:900;font-family:Georgia,serif;color:#0f1663;margin:0 auto;border:3px solid #fff;box-shadow:0 10px 25px rgba(0,0,0,.35),inset 0 2px 6px rgba(255,255,255,.8);text-shadow:0 1px 0 #fff}"
+    s = s + ".card{background:white;border-radius:0;max-width:100%;margin:0;padding:22px;color:#222}"
+    s = s + "h2,h3{text-align:center;color:#0f1663}"
+    s = s + "input,select{width:100%;padding:14px;margin:7px 0;border:2px solid #e0e0e0;border-radius:13px;font-size:16px}"
+    s = s + "button{width:100%;padding:15px;background:#0f1663;color:white;border:none;border-radius:13px;font-size:17px;font-weight:bold}"
+    s = s + "table{width:100%;border-collapse:collapse;font-size:15px}"
+    s = s + "th,td{padding:10px;border-bottom:1px solid #eee;text-align:left}"
+    s = s + "a{color:#0f1663;font-weight:bold;text-decoration:none}"
+    s = s + ".del{color:#d32f2f;background:#ffebeb;border:1px solid #ffcaca;padding:7px 14px;border-radius:9px;display:inline-block;text-decoration:none;font-size:14px;font-weight:bold;white-space:nowrap}"
+    s = s + ".msg{border:1px solid #eee;padding:11px;border-radius:13px;margin-bottom:9px;box-sizing:border-box}"
     s = s + "*{box-sizing:border-box}"
     s = s + "body{overflow-x:hidden}"
-    s = s + "@media(min-width:768px){"
-    s = s + "body{background:#0a0f4d;padding:28px}"
-    s = s + ".top{padding:16px 0 22px}"
-    s = s + ".top h1{font-size:44px;letter-spacing:8px}"
-    s = s + ".card{max-width:1100px;"
-    s = s + "margin:0 auto;"
-    s = s + "padding:36px 42px;"
-    s = s + "border-radius:22px;"
-    s = s + "box-shadow:0 20px 50px rgba(0,0,0,.35)}"
-    s = s + "input{font-size:18px}"
-    s = s + "table{font-size:17px}"
-    s = s + "th,td{padding:14px 12px}}"
+    s = s + "@media(min-width:768px){body{background:#0a0f4d;padding:28px}.top{padding:16px 0 22px}.top h1{font-size:44px;letter-spacing:8px}.card{max-width:1100px;margin:0 auto;padding:36px 42px;border-radius:22px;box-shadow:0 20px 50px rgba(0,0,0,.35)}input{font-size:18px}table{font-size:17px}th,td{padding:14px 12px}}"
     s = s + "</style></head><body>"
-    s = s + "<div class='top'>"
-    s = s + "<div class='logo'>H</div>"
-    s = s + "<h1>HEAVEN CLASSIC FASHIONS</h1>"
-    s = s + "<div class='brand-line'></div></div>"
-    s = s + "<div class='card'>"
+    s = s + "<div class='top'><div class='logo'>H</div><h1>HEAVEN CLASSIC FASHIONS</h1><div class='brand-line'></div></div><div class='card'>"
     return s
+
 @app.route("/", methods=["GET", "POST"])
 def login():
     if request.method == "POST":
@@ -210,13 +125,13 @@ def login():
             if session["shop"] == "ADMIN":
                 return redirect("/admin")
             return redirect("/shop")
-        return header("WELCOME") + "<div class=card><h2>Login</h2><p>Wrong code</p></div>"
+        return header("WELCOME") + "<div class=card><h2>Login</h2><p style='text-align:center;color:red'>Wrong code</p></div>"
     p = "<div class=card><h2>Welcome Back</h2>"
     p = p + "<form method=POST>"
-    p = p + "<input name=code "
-    p = p + "placeholder=Enter-Shop-Code required>"
+    p = p + "<input name=code placeholder=Enter-Shop-Code required>"
     p = p + "<button>Login</button></form></div>"
     return header("ELEGANCE - CLASS - FASHION") + p
+
 @app.route("/shop", methods=["GET", "POST"])
 def shop():
     if "shop" not in session:
@@ -238,30 +153,16 @@ def shop():
     for s in sales:
         amt = s["qty"] * s["price"]
         total = total + amt
-        line = "<tr><td>" + str(s["time"]) + "</td>"
-        line = line + "<td>" + str(s["item"]) + "</td>"
-        line = line + "<td>" + str(s["qty"]) + "</td>"
-        line = line + "<td>UGX " + str(amt) + "</td>"
-        line = line + "<td><a class=del href=/delete/"
-        line = line + str(s["id"]) + ">Delete</a></td></tr>"
-        rows = rows + line
+        rows += f"<tr><td>{s['time']}</td><td>{s['item']}</td><td>{s['qty']}</td><td>UGX {amt:,}</td><td><a class=del href=/delete/{s['id']}>Delete</a></td></tr>"
     if rows == "":
         rows = "<tr><td colspan=5>No sales yet today</td></tr>"
     page = header(shop_name.upper() + " - TODAY")
-    page = page + "<div class=card><h2>" + shop_name + "</h2>"
-    page = page + "<p>" + today + "</p>"
-    page = page + "<p><b>Today Total: UGX " + str(total) + "</b></p>"
-    page = page + "<form method=POST>"
-    page = page + "<input name=item placeholder=Item-name required>"
-    page = page + "<input name=qty type=number placeholder=Qty required>"
-    page = page + "<input name=price type=number placeholder=Price-UGX required>"
-    page = page + "<button>+ Add Sale</button></form>"
-    page = page + "<h3>What You Sold Today</h3><table>"
-    page = page + "<tr><th>Time</th><th>Item</th><th>Qty</th><th>Total</th><th></th></tr>"
-    page = page + rows + "</table>"
-    page = page + "<p><a href=/messages>Messages</a> | "
-    page = page + "<a href=/logout>Logout</a></p></div>"
+    page += f"<div class=card><h2>{shop_name}</h2><p>{today}</p><p><b>Today Total: UGX {total:,}</b></p>"
+    page += "<form method=POST><input name=item placeholder=Item-name required><input name=qty type=number placeholder=Qty required><input name=price type=number placeholder=Price-UGX required><button>+ Add Sale</button></form>"
+    page += "<h3>What You Sold Today</h3><table><tr><th>Time</th><th>Item</th><th>Qty</th><th>Total</th><th></th></tr>" + rows + "</table>"
+    page += "<p><a href=/messages>Messages</a> | <a href=/logout>Logout</a></p></div>"
     return page
+
 @app.route("/admin")
 def admin():
     if "shop" not in session:
@@ -278,12 +179,7 @@ def admin():
     sum2 = {}
     for s in sales:
         amt = s["qty"] * s["price"]
-        txt = "<tr><td>" + str(s["time"]) + "</td>"
-        txt = txt + "<td>" + str(s["item"]) + "</td>"
-        txt = txt + "<td>" + str(s["qty"]) + "</td>"
-        txt = txt + "<td>UGX " + str(amt) + "</td>"
-        txt = txt + "<td><a class=del href=/delete/"
-        txt = txt + str(s["id"]) + ">Delete</a></td></tr>"
+        txt = f"<tr><td>{s['time']}</td><td>{s['item']}</td><td>{s['qty']}</td><td>UGX {amt:,}</td><td><a class=del href=/delete/{s['id']}>Delete</a></td></tr>"
         if s["shop"] == "Shop 1":
             t1 = t1 + amt
             list1 = list1 + txt
@@ -307,129 +203,100 @@ def admin():
     if s2txt == "":
         s2txt = "Nothing sold yet"
     page = header("BOSS DASHBOARD - " + today)
-    page = page + "<div class=card><h2>Admin - Boss Only</h2>"
-    page = page + "<p>Shop 1 Total: UGX " + str(t1) + "</p>"
-    page = page + "<p>Shop 2 Total: UGX " + str(t2) + "</p>"
-    page = page + "<p><b>Grand Total: UGX " + str(t1 + t2) + "</b></p>"
-    page = page + "<h3>What Each Shop Sold</h3>"
-    page = page + "<p><b>SHOP 1 SOLD:</b><br>" + s1txt + "</p>"
-    page = page + "<p><b>SHOP 2 SOLD:</b><br>" + s2txt + "</p>"
-    page = page + "<h3>SHOP 1 Full List</h3><table>" + list1 + "</table>"
-    page = page + "<h3>SHOP 2 Full List</h3><table>" + list2 + "</table>"
-    page = page + "<p><a href=/messages>Messages</a> | "
-    page = page + "<a href=/records>Records</a> | "
-    page = page + "<a href=/logout>Logout</a></p></div>"
-    return page
+    page += "<div class=card><h2>Admin - Boss Only</h2>"
+    page += f"<p>Shop 1 Total: UGX {t1:,}</p>"
+    page += f"<p>Shop 2 Total: UGX {t2:,}</p>"
+    page += f"<p><b>Grand Total: UGX {t1 + t2:,}</b></p>"
+    page += "<h3>What Each Shop Sold</h3>"
+    page += f"<p><b>SHOP 1 SOLD:</b><br>{s1txt}</p>"
+    page += f"<p><b>SHOP 2 SOLD:</b><br>{s2txt}</p>"
+    page += f"<h3>SHOP 1 Full List</h3><table>{list1}</table>"
+    page += f"<h3>SHOP 2 Full List</h3><table>{list2}</table>"
+    page += "<p><a href=/messages>Messages</a> | <a href=/records>Records</a> | <a href=/logout>Logout</a></p></div>"
+    return 
 @app.route("/messages", methods=["GET", "POST"])
 def messages():
     if "shop" not in session:
         return redirect("/")
     me = session["shop"]
-    msg = ""
     try:
         cutoff = (kampala_now() - timedelta(days=1)).strftime("%Y-%m-%d")
         q("DELETE FROM messages WHERE date < ?", (cutoff,))
-    except:
+    except Exception:
         pass
     if request.method == "POST":
         msg = request.form.get("message", "").strip()
-        now = kampala_now()
-        d = now.strftime("%Y-%m-%d")
-        tm = now.strftime("%H:%M")
-    if msg != "":
-        recv = request.form.get("receiver", "ALL") if me == "ADMIN" else "ADMIN"
-        q("INSERT INTO messages (sender, receiver, message, date, time) VALUES (%s,%s,%s,%s,%s)", (me, recv, msg, d, tm))
-        return redirect("/messages")
+        if msg != "":
+            now = kampala_now()
+            d = now.strftime("%Y-%m-%d")
+            tm = now.strftime("%H:%M")
+            recv = request.form.get("receiver", "ALL") if me == "ADMIN" else "ADMIN"
+            q("INSERT INTO messages (sender, receiver, message, date, time) VALUES (?,?,?,?,?)", (me, recv, msg, d, tm))
+            return redirect("/messages")
     if me == "ADMIN":
         all_msgs = q("SELECT * FROM messages ORDER BY id DESC")
     else:
-        all_msgs = q("SELECT * FROM messages WHERE sender=%s OR receiver=%s OR receiver='ALL' OR sender='ADMIN' ORDER BY id DESC", (me, me))
+        all_msgs = q("SELECT * FROM messages WHERE sender=? OR receiver=? OR receiver='ALL' OR sender='ADMIN' ORDER BY id DESC", (me, me))
     html = ""
     for m in reversed(all_msgs):
         html = html + "<div class=msg><b>" + str(m["sender"]) + "</b> "
         html = html + "<small>" + str(m["date"]) + " " + str(m["time"]) + "</small><br>"
         html = html + str(m["message"]) + "</div>"
     if html == "":
-           html = "<p>No messages yet</p>"
-    shops = set()
-    for m in all_msgs:
-        if m["sender"] != "ADMIN":
-            shops.add(m["sender"])
-        if m["receiver"] not in ("ADMIN", "ALL"):
-            shops.add(m["receiver"])
-    shop_select = "<select name=receiver><option value=ALL>ALL Shops</option>" + "".join([f"<option>{s}</option>" for s in sorted(shops)]) + "</select>" if me == "ADMIN" else ""
-    page = header("MESSAGES - " + me)
-    page = page + "<div class=card><h2>Messages</h2>" + html
-    page = page + "<form method=POST>" + shop_select + "<br>"
-    page = page + "<input name=message placeholder=Type-message>"
-    page = page + "<button>Send Text</button></form>"
-    page = page + "<p><a href=/shop>Shop</a> | "
-    page = page + "<a href=/admin>Admin</a> | "
-    page = page + "<a href=/logout>Logout</a></p></div>"
+        html = "<p>No messages yet</p>"
+    page = header("MESSAGES")
+    page = page + "<div class=card><h2>Messages</h2>"
+    page = page + "<form method=POST><input name=message placeholder='Type message...' required>"
+    if me == "ADMIN":
+        page = page + "<select name=receiver><option value='ALL'>ALL Shops</option><option value='Shop 1'>Shop 1</option><option value='Shop 2'>Shop 2</option></select>"
+    page = page + "<button>Send Message</button></form><hr>" + html
+    back = "/admin" if me == "ADMIN" else "/shop"
+    page = page + f"<p><a href={back}>Back</a> | <a href=/logout>Logout</a></p></div>"
     return page
+
+@app.route("/delete/<int:sale_id>")
+def delete_sale(sale_id):
+    if "shop" not in session:
+        return redirect("/")
+    q("DELETE FROM sales WHERE id=?", (sale_id,))
+    if session["shop"] == "ADMIN":
+        return redirect("/admin")
+    return redirect("/shop")
+
+@app.route("/logout")
+def logout():
+    session.clear()
+    return redirect("/")
+
 @app.route("/records")
 def records():
     if "shop" not in session:
         return redirect("/")
     if session["shop"] != "ADMIN":
-        return redirect("/shop")
-    start = (kampala_now() - timedelta(days=30)).strftime("%Y-%m-%d")
-    sales = q("SELECT * FROM sales WHERE date>=? ORDER BY id DESC", (start,))
-    from collections import defaultdict
-    daily = defaultdict(lambda: {"Shop 1": 0, "Shop 2": 0})
-    items = defaultdict(lambda: {"Shop 1": {}, "Shop 2": {}})
-    for s in sales:
-        daily[s["date"]][s["shop"]] = daily[s["date"]][s["shop"]] + s["qty"] * s["price"]
-        dd = items[s["date"]][s["shop"]]
-        if s["item"] in dd:
-            dd[s["item"]] = dd[s["item"]] + s["qty"]
-        else:
-            dd[s["item"]] = s["qty"]
-    rows = ""
-    for d in sorted(daily.keys(), reverse=True):
-        s1 = daily[d]["Shop 1"]
-        s2 = daily[d]["Shop 2"]
-        t1 = ""
-        for k in items[d]["Shop 1"]:
-            t1 = t1 + str(k) + " x " + str(items[d]["Shop 1"][k]) + "<br>"
-        t2 = ""
-        for k in items[d]["Shop 2"]:
-            t2 = t2 + str(k) + " x " + str(items[d]["Shop 2"][k]) + "<br>"
-        if t1 == "":
-            t1 = "Nothing"
-        if t2 == "":
-            t2 = "Nothing"
-        line = "<tr><td><b>" + str(d) + "</b></td>"
-        line = line + "<td>" + t1 + "<b>UGX " + str(s1) + "</b></td>"
-        line = line + "<td>" + t2 + "<b>UGX " + str(s2) + "</b></td>"
-        line = line + "<td><b>UGX " + str(s1 + s2) + "</b></td></tr>"
-        rows = rows + line
-    if rows == "":
-        rows = "<tr><td colspan=4>No records</td></tr>"
-    page = header("RECORDS - LAST 30 DAYS")
-    page = page + "<div class=card><h2>Records</h2>"
-    page = page + "<table><tr><th>Date</th><th>Shop 1</th><th>Shop 2</th><th>Total</th></tr>"
-    page = page + rows + "</table>"
-    page = page + "<p><a href=/admin>Back</a> | "
-    page = page + "<a href=/logout>Logout</a></p></div>"
-    return page
-@app.route("/delete/<int:sid>")
-def delete(sid):
-    if "shop" not in session:
         return redirect("/")
-    if session["shop"] == "ADMIN":
-        q("DELETE FROM sales WHERE id=?", (sid,))
-        return redirect("/admin")
-    q("DELETE FROM sales WHERE id=? AND shop=?", (sid, session["shop"]))
-    return redirect("/shop")
+    sales = q("SELECT * FROM sales ORDER BY date DESC, id DESC LIMIT 200")
+    rows = ""
+    total = 0
+    for s in sales:
+        amt = s["qty"] * s["price"]
+        total = total + amt
+        rows = rows + f"<tr><td>{s['date']}</td><td>{s['time']}</td><td>{s['shop']}</td><td>{s['item']}</td><td>{s['qty']}</td><td>UGX {amt:,}</td></tr>"
+    if rows == "":
+        rows = "<tr><td colspan=6>No records yet</td></tr>"
+    page = header("RECORDS")
+    page = page + f"<div class=card><h2>All Records</h2><p><b>Total (last 200): UGX {total:,}</b></p>"
+    page = page + "<table><tr><th>Date</th><th>Time</th><th>Shop</th><th>Item</th><th>Qty</th><th>Total</th></tr>" + rows + "</table>"
+    page = page + "<p><a href=/admin>Back to Admin</a> | <a href=/logout>Logout</a></p></div>"
+    return page
+
 @app.route("/send-report")
 def send_report_route():
     if "shop" not in session or session["shop"] != "ADMIN":
         return redirect("/")
     return send_monthly_report()
-@app.route("/logout")
-def logout():
-    session.clear()
-    return redirect("/")
+
 if __name__ == "__main__":
-    app.run(host="0.0.0.0", port=int(os.environ.get("PORT", 10000)))
+    with app.app_context():
+        init_db()
+    port = int(os.environ.get("PORT", 5000))
+    app.run(host="0.0.0.0", port=port)
