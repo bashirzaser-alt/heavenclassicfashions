@@ -156,7 +156,7 @@ def send_whatsapp():
     f = request.files.get("photo")
     if f and f.filename != "":
         data = f.read()
-        if len(data) <= 800000:
+        if len(data) <= 5000000:
             b64 = base64.b64encode(data).decode()
             mime = f.mimetype or "image/jpeg"
             img = f"data:{mime};base64,{b64}"
@@ -197,11 +197,10 @@ def whatsapp_box(me):
     html += """
     <form method=POST action=/send-whatsapp enctype=multipart/form-data style='display:flex;gap:6px;align-items:center;background:white;padding:8px;border-radius:30px;border:1px solid #ddd'>
       <input name=message placeholder='Type message...' style='flex:1;border:none;outline:none;margin:0;padding:12px 10px;font-size:16px;border-radius:20px;background:#f0f0f0'>
-      <input type=file id=camInput name=photo accept='image/*' capture='environment' style='display:none' onchange="document.getElementById('photoName').innerText='Photo ready';document.getElementById('photoName').style.display='block'">
+      <input type=file id=camInput name=photo accept='image/*' capture='environment' style='display:none' onchange="this.form.submit()">
       <label for=camInput style='width:48px;height:48px;min-width:48px;background:#e8f5e9;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:24px;cursor:pointer'>📷</label>
       <button type=submit style='width:48px;height:48px;min-width:48px;border-radius:50%;padding:0;font-size:20px'>➤</button>
     </form>
-    <p id=photoName style='display:none;text-align:center;color:green;font-weight:bold;margin:6px 0 0'></p>
     """
     pics = q("SELECT * FROM photos WHERE shop=? ORDER BY id DESC LIMIT 3", (me,))
     if pics:
