@@ -1,5 +1,6 @@
 import os
 import smtplib
+import base64
 from email.mime.text import MIMEText
 import sqlite3
 from flask import Flask, request, redirect, session, g
@@ -37,9 +38,11 @@ def init_db():
     if USE_PG:
         cur.execute("CREATE TABLE IF NOT EXISTS sales (id SERIAL PRIMARY KEY, shop TEXT, item TEXT, qty INTEGER, price INTEGER, date TEXT, time TEXT)")
         cur.execute("CREATE TABLE IF NOT EXISTS messages (id SERIAL PRIMARY KEY, sender TEXT, receiver TEXT, message TEXT, date TEXT, time TEXT)")
+        cur.execute("CREATE TABLE IF NOT EXISTS photos (id SERIAL PRIMARY KEY, shop TEXT, caption TEXT, image TEXT, date TEXT, time TEXT)")
     else:
         cur.execute("CREATE TABLE IF NOT EXISTS sales (id INTEGER PRIMARY KEY AUTOINCREMENT, shop TEXT, item TEXT, qty INTEGER, price INTEGER, date TEXT, time TEXT)")
         cur.execute("CREATE TABLE IF NOT EXISTS messages (id INTEGER PRIMARY KEY AUTOINCREMENT, sender TEXT, receiver TEXT, message TEXT, date TEXT, time TEXT)")
+        cur.execute("CREATE TABLE IF NOT EXISTS photos (id INTEGER PRIMARY KEY AUTOINCREMENT, shop TEXT, caption TEXT, image TEXT, date TEXT, time TEXT)")
     if not USE_PG:
         db.commit()
     cur.close()
@@ -87,7 +90,6 @@ def send_monthly_report():
 
 SHOPS = {"1234": "Shop 1", "5678": "Shop 2", "9999": "ADMIN"}
 
-# ---- MESSAGES BOX - Shows on Shop and Admin pages ----
 def one_message_box(m):
     return f"<div style='background:white;padding:10px;border-radius:10px;margin-bottom:8px'><b>{m['sender']}</b> <small>{m['date']} {m['time']}</small><br>{m['message']}</div>"
 
@@ -105,7 +107,7 @@ def messages_box(me):
         else:
             for m in msgs:
                 html += one_message_box(m)
-        html += "<form method=POST action=/quick-reply><input name=message placeholder='Type reply to Admin...' required><button>Reply ➤</button></form>"
+        html += "<form method=POST action=/quick-reply><input name=message placeholder='Type to Boss: this one is over, not moving, leave it...' required><button>Reply ➤</button></form>"
         html += "<p><a href=/messages>Open Full Conversation →</a></p></div>"
         return html
     msgs1 = q("SELECT * FROM messages WHERE sender='Shop 1' OR receiver='Shop 1' OR receiver='ALL' ORDER BY id DESC LIMIT 5", ())
@@ -134,13 +136,58 @@ def quick_reply():
     msg = request.form.get("message", "").strip()
     if msg != "":
         now = kampala_now()
-        d = now.strftime("%Y-%m-%d")
-        tm = now.strftime("%H:%M")
-        recv = request.form.get("receiver", "ALL") if me == "ADMIN" else "ADMIN"
-        q("INSERT INTO messages (sender, receiver, message, date, time) VALUES (?,?,?,?,?)", (me, recv, msg, d, tm))
+        q("INSERT INTO messages (sender, receiver, message, date, time) VALUES (?,?,?,?,?)", (me, request.form.get("receiver", "ALL") if me == "ADMIN" else "ADMIN", msg, now.strftime("%Y-%m-%d"), now.strftime("%H:%M")))
     if me == "ADMIN":
         return redirect("/admin")
     return redirect("/shop")
+
+@app.route("/upload-photo", methods=["POST"])
+def upload_photo():
+    if "shop" not in session:
+        return redirect("/")
+    if session["shop"] == "ADMIN":
+        return redirect("/admin")
+    me = session["shop"]
+    caption = request.form.get("caption", "").strip()
+    f = request.files.get("photo")
+    if f and f.filename != "":
+        data = f.read()
+        if len(data) > 800000:
+            return "Photo too big, take again"
+        b64 = base64.b64encode(data).decode()
+        mime = f.mimetype or "image/jpeg"
+        img = f"data:{mime};base64,{b64}"
+        now = kampala_now()
+        q("INSERT INTO photos (shop, caption, image, date, time) VALUES (?,?,?,?,?)", (me, caption, img, now.strftime("%Y-%m-%d"), now.strftime("%H:%M")))
+    return redirect("/shop")
+
+def photos_box(me):
+    try:
+        cutoff = (kampala_now() - timedelta(days=1)).strftime("%Y-%m-%d")
+        q("DELETE FROM photos WHERE date < ?", (cutoff,))
+    except Exception:
+        pass
+    if me != "ADMIN":
+        html = "<div style='background:#e8f5e9;padding:12px;border-radius:12px;margin-bottom:12px'><b>📷 FASHION FINISHED? TAKE PHOTO</b><br><small>If a fashion is over or getting over, take photo so Boss knows exactly which one</small><br><br>"
+        html += "<form method=POST action=/upload-photo enctype=multipart/form-data><input name=caption placeholder='Which fashion? e.g. Long red dress finished'><input type=file name=photo accept='image/*' capture='camera' required><button>📷 Send Photo to Boss</button></form>"
+        msgs = q("SELECT * FROM photos WHERE shop=? ORDER BY id DESC LIMIT 3", (me,))
+        if msgs:
+            html += "<br><b>Your photos sent:</b><br>"
+            for p in msgs:
+                html += f"<div style='background:white;padding:8px;border-radius:10px;margin-bottom:8px'><b>{p['caption']}</b> <small>{p['date']} {p['time']}</small><br><img src=\"{p['image']}\" style='width:100%;border-radius:10px;margin-top:6px'></div>"
+        html += "</div>"
+        return html
+    html = ""
+    for shopname in ["Shop 1", "Shop 2"]:
+        msgs = q("SELECT * FROM photos WHERE shop=? ORDER BY id DESC LIMIT 5", (shopname,))
+        html += f"<div style='background:#e8f5e9;padding:12px;border-radius:12px;margin-bottom:12px'><b>📷 PHOTOS FROM {shopname.upper()} - Fashion Finished</b><br><br>"
+        if not msgs:
+            html += "No photos yet"
+        else:
+            for p in msgs:
+                html += f"<div style='background:white;padding:8px;border-radius:10px;margin-bottom:8px'><b>{p['caption']}</b> <small>{p['date']} {p['time']}</small><br><img src=\"{p['image']}\" style='width:100%;border-radius:10px;margin-top:6px'></div>"
+        html += "</div>"
+    return html
 
 def header(t):
     s = ""
@@ -201,18 +248,31 @@ def shop():
     sales = q("SELECT * FROM sales WHERE shop=? AND date=? ORDER BY id DESC", (shop_name, today))
     total = 0
     rows = ""
+    sold_summary = ""
+    summary = {}
     for s in sales:
         amt = s["qty"] * s["price"]
         total = total + amt
+        summary[s["item"]] = summary.get(s["item"], 0) + s["qty"]
         rows += f"<tr><td>{s['time']}</td><td>{s['item']}</td><td>{s['qty']}</td><td>UGX {amt:,}</td><td><a class=del href=/delete/{s['id']}>Delete</a></td></tr>"
     if rows == "":
         rows = "<tr><td colspan=5>No sales yet today</td></tr>"
+    for k in summary:
+        sold_summary += f"{k} x {summary[k]}<br>"
+    if sold_summary == "":
+        sold_summary = "Nothing sold yet"
     page = header(shop_name.upper() + " - TODAY")
     page += f"<div class=card><h2>{shop_name}</h2><p>{today}</p>"
+    # 1. TOP - WHAT IS SOLD
+    page += f"<div style='background:#eef1ff;padding:12px;border-radius:12px;margin-bottom:12px'><b>🧾 WHAT IS SOLD TODAY</b><br><br>{sold_summary}<br><b>Today Total: UGX {total:,}</b></div>"
+    page += "<form method=POST><input name=item placeholder=Item-name e.g. Long dress required><input name=qty type=number placeholder=Qty required><input name=price type=number placeholder=Price-UGX required><button>+ Add Sale</button></form>"
+    # 2. MIDDLE - MESSAGES + CAMERA TOGETHER
+    page += "<div style='border:2px solid #0f1663;border-radius:14px;padding:10px;margin:12px 0'><h3 style='margin:5px 0'>💬 Tell Boss + 📷 Show Fashion</h3><p style='text-align:center;font-size:14px'>Type if fashion is over, not moving, leave it, etc. Take photo so Boss knows exactly which one.</p>"
     page += messages_box(shop_name)
-    page += f"<p><b>Today Total: UGX {total:,}</b></p>"
-    page += "<form method=POST><input name=item placeholder=Item-name required><input name=qty type=number placeholder=Qty required><input name=price type=number placeholder=Price-UGX required><button>+ Add Sale</button></form>"
-    page += "<h3>What You Sold Today</h3><table><tr><th>Time</th><th>Item</th><th>Qty</th><th>Total</th><th></th></tr>" + rows + "</table>"
+    page += photos_box(shop_name)
+    page += "</div>"
+    # 3. BOTTOM - LIST
+    page += "<h3>List - What You Sold Today</h3><table><tr><th>Time</th><th>Item</th><th>Qty</th><th>Total</th><th></th></tr>" + rows + "</table>"
     page += "<p><a href=/messages>Messages</a> | <a href=/logout>Logout</a></p></div>"
     return page
 
@@ -267,10 +327,9 @@ def admin():
             s2txt = "Nothing sold yet"
         page = header("BOSS DASHBOARD - " + today)
         page += "<div class=card><h2>Admin - Boss Only</h2>"
+        page += f"<p>Shop 1 Total: UGX {t1:,}</p><p>Shop 2 Total: UGX {t2:,}</p><p><b>Grand Total: UGX {t1 + t2:,}</b></p>"
         page += messages_box("ADMIN")
-        page += f"<p>Shop 1 Total: UGX {t1:,}</p>"
-        page += f"<p>Shop 2 Total: UGX {t2:,}</p>"
-        page += f"<p><b>Grand Total: UGX {t1 + t2:,}</b></p>"
+        page += photos_box("ADMIN")
         page += "<h3>What Each Shop Sold</h3>"
         page += f"<p><b>SHOP 1 SOLD:</b><br>{s1txt}</p>"
         page += f"<p><b>SHOP 2 SOLD:</b><br>{s2txt}</p>"
@@ -295,10 +354,8 @@ def messages():
         msg = request.form.get("message", "").strip()
         if msg != "":
             now = kampala_now()
-            d = now.strftime("%Y-%m-%d")
-            tm = now.strftime("%H:%M")
             recv = request.form.get("receiver", "ALL") if me == "ADMIN" else "ADMIN"
-            q("INSERT INTO messages (sender, receiver, message, date, time) VALUES (?,?,?,?,?)", (me, recv, msg, d, tm))
+            q("INSERT INTO messages (sender, receiver, message, date, time) VALUES (?,?,?,?,?)", (me, recv, msg, now.strftime("%Y-%m-%d"), now.strftime("%H:%M")))
             return redirect("/messages")
     if me == "ADMIN":
         all_msgs = q("SELECT * FROM messages ORDER BY id DESC")
