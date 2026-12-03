@@ -100,7 +100,7 @@ def messages_box(me):
     except Exception:
         pass
     if me != "ADMIN":
-        msgs = q("SELECT * FROM messages WHERE sender='ADMIN' OR receiver='ALL' ORDER BY id DESC LIMIT 5", ())
+        msgs = q("SELECT * FROM messages WHERE sender='ADMIN' AND (receiver=? OR receiver='ALL') ORDER BY id DESC LIMIT 5", (me,))
         html = "<div style='background:#fff3cd;padding:12px;border-radius:12px;margin-bottom:12px'><b>Messages</b><br><br>"
         if not msgs:
             html += "No new messages"
@@ -109,22 +109,22 @@ def messages_box(me):
                 html += one_message_box(m)
         html += "</div>"
         return html
-    msgs1 = q("SELECT * FROM messages WHERE sender='Shop 1' OR receiver='Shop 1' OR receiver='ALL' ORDER BY id DESC LIMIT 5", ())
-    msgs2 = q("SELECT * FROM messages WHERE sender='Shop 2' OR receiver='Shop 2' ORDER BY id DESC LIMIT 5", ())
-    html = "<div style='background:#eef1ff;padding:12px;border-radius:12px;margin-bottom:12px'><b>SHOP 1 MESSAGES</b><br><br>"
-    if not msgs1:
-        html += "No messages from Shop 1"
-    else:
-        for m in msgs1:
-            html += one_message_box(m)
-    html += "<form method=POST action=/quick-reply><input type=hidden name=receiver value='Shop 1'><input name=message placeholder='Type message...' required><button>Reply</button></form></div>"
-    html += "<div style='background:#fff3cd;padding:12px;border-radius:12px;margin-bottom:12px'><b>SHOP 2 MESSAGES</b><br><br>"
-    if not msgs2:
-        html += "No messages from Shop 2"
-    else:
-        for m in msgs2:
-            html += one_message_box(m)
-    html += "<form method=POST action=/quick-reply><input type=hidden name=receiver value='Shop 2'><input name=message placeholder='Type message...' required><button>Reply</button></form></div>"
+    html = ""
+    for shopname, color in [("Shop 1", "#eef1ff"), ("Shop 2", "#fff3cd")]:
+        msgs = q("SELECT * FROM messages WHERE sender=? ORDER BY id DESC LIMIT 5", (shopname,))
+        html += f"<div style='background:{color};padding:12px;border-radius:12px;margin-bottom:12px'><b>{shopname.upper()} MESSAGES</b><br><br>"
+        if not msgs:
+            html += "No messages"
+        else:
+            for m in msgs:
+                html += one_message_box(m)
+        html += f"""
+        <form method=POST action=/quick-reply style='display:flex;gap:6px;align-items:center;background:white;padding:8px;border-radius:30px;border:1px solid #ddd;margin-top:8px'>
+          <input type=hidden name=receiver value='{shopname}'>
+          <input name=message placeholder='Type message...' required style='flex:1;border:none;outline:none;margin:0;padding:12px 10px;font-size:16px;border-radius:20px;background:#f0f0f0'>
+          <button type=submit style='width:48px;height:48px;min-width:48px;border-radius:50%;padding:0;font-size:20px'>➤</button>
+        </form></div>
+        """
     return html
 
 @app.route("/quick-reply", methods=["POST"])
@@ -138,25 +138,6 @@ def quick_reply():
         q("INSERT INTO messages (sender, receiver, message, date, time) VALUES (?,?,?,?,?)", (me, request.form.get("receiver", "ALL") if me == "ADMIN" else "ADMIN", msg, now.strftime("%Y-%m-%d"), now.strftime("%H:%M")))
     if me == "ADMIN":
         return redirect("/admin")
-    return redirect("/shop")
-
-@app.route("/upload-photo", methods=["POST"])
-def upload_photo():
-    if "shop" not in session:
-        return redirect("/")
-    if session["shop"] == "ADMIN":
-        return redirect("/admin")
-    me = session["shop"]
-    caption = request.form.get("caption", "").strip()
-    f = request.files.get("photo")
-    if f and f.filename != "":
-        data = f.read()
-        if len(data) <= 800000:
-            b64 = base64.b64encode(data).decode()
-            mime = f.mimetype or "image/jpeg"
-            img = f"data:{mime};base64,{b64}"
-            now = kampala_now()
-            q("INSERT INTO photos (shop, caption, image, date, time) VALUES (?,?,?,?,?)", (me, caption, img, now.strftime("%Y-%m-%d"), now.strftime("%H:%M")))
     return redirect("/shop")
 
 @app.route("/send-whatsapp", methods=["POST"])
@@ -386,7 +367,7 @@ def messages():
     if me == "ADMIN":
         all_msgs = q("SELECT * FROM messages ORDER BY id DESC")
     else:
-        all_msgs = q("SELECT * FROM messages WHERE sender=? OR receiver=? OR receiver='ALL' OR sender='ADMIN' ORDER BY id DESC", (me, me))
+        all_msgs = q("SELECT * FROM messages WHERE sender=? OR receiver=? OR receiver='ALL' ORDER BY id DESC", (me, me))
     html = ""
     for m in reversed(all_msgs):
         html = html + "<div class=msg><b>" + str(m["sender"]) + "</b> "
