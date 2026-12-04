@@ -6,15 +6,12 @@ import sqlite3
 from flask import Flask, request, redirect, session, g
 from datetime import datetime, timedelta
 from zoneinfo import ZoneInfo
-
 app = Flask(__name__)
 app.secret_key = "heaven-123"
 DATABASE_URL = os.environ.get("DATABASE_URL")
 USE_PG = bool(DATABASE_URL)
-
 def kampala_now():
     return datetime.now(ZoneInfo("Africa/Kampala"))
-
 def get_db():
     if "db" not in g:
         if USE_PG:
@@ -25,13 +22,11 @@ def get_db():
             g.db = sqlite3.connect("sales.db")
             g.db.row_factory = sqlite3.Row
     return g.db
-
 @app.teardown_appcontext
 def close_db(e=None):
     db = g.pop("db", None)
     if db is not None:
         db.close()
-
 def init_db():
     db = get_db()
     cur = db.cursor()
@@ -46,7 +41,6 @@ def init_db():
     if not USE_PG:
         db.commit()
     cur.close()
-
 def q(sql, params=()):
     db = get_db()
     if USE_PG:
@@ -64,7 +58,6 @@ def q(sql, params=()):
         db.commit()
     cur.close()
     return []
-
 def send_monthly_report():
     now = kampala_now()
     last = now.replace(day=1) - timedelta(days=1)
@@ -87,12 +80,9 @@ def send_monthly_report():
         server.send_message(msg)
     q("DELETE FROM sales WHERE date LIKE ?", (month_str + "%",))
     return f"Sent {month_name} and deleted it"
-
 SHOPS = {"1234": "Shop 1", "5678": "Shop 2", "9999": "ADMIN"}
-
 def one_message_box(m):
     return f"<div style='background:white;padding:10px;border-radius:10px;margin-bottom:8px'><b>{m['sender']}</b> <small>{m['date']} {m['time']}</small><br>{m['message']}</div>"
-
 def messages_box(me):
     try:
         cutoff = (kampala_now() - timedelta(days=1)).strftime("%Y-%m-%d")
@@ -118,15 +108,8 @@ def messages_box(me):
         else:
             for m in msgs:
                 html += one_message_box(m)
-        html += f"""
-        <form method=POST action=/quick-reply style='display:flex;gap:6px;align-items:center;background:white;padding:8px;border-radius:30px;border:1px solid #ddd;margin-top:8px'>
-          <input type=hidden name=receiver value='{shopname}'>
-          <input name=message placeholder='Type message...' required style='flex:1;border:none;outline:none;margin:0;padding:12px 10px;font-size:16px;border-radius:20px;background:#f0f0f0'>
-          <button type=submit style='width:48px;height:48px;min-width:48px;border-radius:50%;padding:0;font-size:20px'>➤</button>
-        </form></div>
-        """
+        html += f"<form method=POST action=/quick-reply style='display:flex;gap:6px;align-items:center;background:white;padding:8px;border-radius:30px;border:1px solid #ddd;margin-top:8px'><input type=hidden name=receiver value='{shopname}'><input name=message placeholder='Type message...' required style='flex:1;border:none;outline:none;margin:0;padding:12px 10px;font-size:16px;border-radius:20px;background:#f0f0f0'><button type=submit style='width:48px;height:48px;min-width:48px;border-radius:50%;padding:0;font-size:20px'>➤</button></form></div>"
     return html
-
 @app.route("/quick-reply", methods=["POST"])
 def quick_reply():
     if "shop" not in session:
@@ -139,7 +122,6 @@ def quick_reply():
     if me == "ADMIN":
         return redirect("/admin")
     return redirect("/shop")
-
 @app.route("/send-whatsapp", methods=["POST"])
 def send_whatsapp():
     if "shop" not in session:
@@ -163,7 +145,6 @@ def send_whatsapp():
             caption = msg if msg != "" else "Photo"
             q("INSERT INTO photos (shop, caption, image, date, time) VALUES (?,?,?,?,?)", (me, caption, img, d, tm))
     return redirect("/shop")
-
 def photos_box(me):
     try:
         cutoff = (kampala_now() - timedelta(days=1)).strftime("%Y-%m-%d")
@@ -183,7 +164,6 @@ def photos_box(me):
                 html += f"<div style='background:white;padding:8px;border-radius:10px;margin-bottom:8px'><b>{p['caption']}</b> <small>{p['date']} {p['time']}</small><br><img src=\"{p['image']}\" style='width:100%;border-radius:10px;margin-top:6px'><br><a class=del href=/delete-photo/{p['id']}>Delete Photo</a></div>"
         html += "</div>"
     return html
-
 def whatsapp_box(me):
     if me == "ADMIN":
         return messages_box(me) + photos_box(me)
@@ -194,20 +174,12 @@ def whatsapp_box(me):
     except Exception:
         pass
     html = messages_box(me)
-    html += """
-    <form method=POST action=/send-whatsapp enctype=multipart/form-data style='display:flex;gap:6px;align-items:center;background:white;padding:8px;border-radius:30px;border:1px solid #ddd'>
-      <input name=message placeholder='Type message...' style='flex:1;border:none;outline:none;margin:0;padding:12px 10px;font-size:16px;border-radius:20px;background:#f0f0f0'>
-      <input type=file id=camInput name=photo accept='image/*' capture='environment' style='display:none' onchange="this.form.submit()">
-      <label for=camInput style='width:48px;height:48px;min-width:48px;background:#e8f5e9;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:24px;cursor:pointer'>📷</label>
-      <button type=submit style='width:48px;height:48px;min-width:48px;border-radius:50%;padding:0;font-size:20px'>➤</button>
-    </form>
-    """
+    html += "<form method=POST action=/send-whatsapp enctype=multipart/form-data style='display:flex;gap:6px;align-items:center;background:white;padding:8px;border-radius:30px;border:1px solid #ddd'><input name=message placeholder='Type message...' style='flex:1;border:none;outline:none;margin:0;padding:12px 10px;font-size:16px;border-radius:20px;background:#f0f0f0'><input type=file id=camInput name=photo accept='image/*' capture='environment' style='display:none' onchange=\"this.form.submit()\"><label for=camInput style='width:48px;height:48px;min-width:48px;background:#e8f5e9;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:24px;cursor:pointer'>📷</label><button type=submit style='width:48px;height:48px;min-width:48px;border-radius:50%;padding:0;font-size:20px'>➤</button></form>"
     pics = q("SELECT * FROM photos WHERE shop=? ORDER BY id DESC LIMIT 3", (me,))
     if pics:
         for p in pics:
             html += f"<div style='background:white;padding:8px;border-radius:10px;margin-top:8px'><b>{p['caption']}</b><br><img src=\"{p['image']}\" style='width:100%;border-radius:10px;margin-top:6px'><br><a class=del href=/delete-photo/{p['id']}>Delete Photo</a></div>"
     return html
-
 def header(t):
     s = ""
     s = s + "<!DOCTYPE html><html><head><meta name='viewport' content='width=device-width,initial-scale=1'>"
@@ -233,7 +205,6 @@ def header(t):
     s = s + "</style><script>setTimeout(function(){location.reload()},60000)</script></head><body>"
     s = s + "<div class='top'><div class='logo'>H</div><h1>HEAVEN CLASSIC FASHIONS</h1><div class='brand-line'></div></div>"
     return s
-
 @app.route("/", methods=["GET", "POST"])
 def login():
     if request.method == "POST":
@@ -244,11 +215,8 @@ def login():
                 return redirect("/admin")
             return redirect("/shop")
         return header("WELCOME") + "<div class=card><h2>Login</h2><p style='text-align:center;color:red'>Wrong code</p><p style='text-align:center'><a href=/>Try Again</a></p></div>"
-    p = "<div class=card><h2>Welcome Back</h2>"
-    p = p + "<form method=POST>"
-    p = p + "<input name=code placeholder=Enter-Shop-Code required>"
-    p = p + "<button>Login</button></form></div>"
-    return header("ELEGANCE - CLASS - FASHION") + 
+    p = "<div class=card><h2>Welcome Back</h2><form method=POST><input name=code placeholder=Enter-Shop-Code required><button>Login</button></form></div>"
+    return header("ELEGANCE - CLASS - FASHION") + p
 @app.route("/shop", methods=["GET", "POST"])
 def shop():
     if "shop" not in session:
@@ -281,7 +249,6 @@ def shop():
     page += "<h3>What You Sold Today</h3><table><tr><th>Time</th><th>Item</th><th>Qty</th><th>Total</th><th></th></tr>" + rows + "</table>"
     page += "<p><a href=/messages>Messages</a> | <a href=/logout>Logout</a></p></div>"
     return page
-
 @app.route("/admin")
 def admin():
     try:
@@ -346,7 +313,6 @@ def admin():
         return page
     except Exception as e:
         return f"ADMIN ERROR: {e}"
-
 @app.route("/messages", methods=["GET", "POST"])
 def messages():
     if "shop" not in session:
@@ -383,7 +349,7 @@ def messages():
     page = page + "<button>Send Message</button></form><hr>" + html
     back = "/admin" if me == "ADMIN" else "/shop"
     page = page + f"<p><a href={back}>Back</a> | <a href=/logout>Logout</a></p></div>"
-    return page
+    return 
 @app.route("/delete/<int:sale_id>")
 def delete_sale(sale_id):
     if "shop" not in session:
@@ -392,7 +358,6 @@ def delete_sale(sale_id):
     if session["shop"] == "ADMIN":
         return redirect("/admin")
     return redirect("/shop")
-
 @app.route("/delete-photo/<int:photo_id>")
 def delete_photo(photo_id):
     if "shop" not in session:
@@ -401,12 +366,10 @@ def delete_photo(photo_id):
     if session["shop"] == "ADMIN":
         return redirect("/admin")
     return redirect("/shop")
-
 @app.route("/logout")
 def logout():
     session.clear()
     return redirect("/")
-
 @app.route("/records")
 def records():
     if "shop" not in session:
@@ -427,16 +390,13 @@ def records():
     page = page + "<table><tr><th>Date</th><th>Time</th><th>Shop</th><th>Item</th><th>Qty</th><th>Total</th></tr>" + rows + "</table>"
     page = page + "<p><a href=/admin>Back to Admin</a> | <a href=/logout>Logout</a></p></div>"
     return page
-
 @app.route("/send-report")
 def send_report_route():
     if "shop" not in session or session["shop"] != "ADMIN":
         return redirect("/")
     return send_monthly_report()
-
 with app.app_context():
     init_db()
-
 if __name__ == "__main__":
     port = int(os.environ.get("PORT", 5000))
     app.run(host="0.0.0.0", port=port)
