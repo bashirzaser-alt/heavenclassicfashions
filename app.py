@@ -230,7 +230,7 @@ def header(t):
     s = s + "*{box-sizing:border-box}"
     s = s + "body{overflow-x:hidden}"
     s = s + "@media(min-width:768px){body{background:#0a0f4d;padding:28px}.top{padding:16px 0 22px}.top h1{font-size:44px;letter-spacing:8px}.card{max-width:1100px;margin:0 auto;padding:36px 42px;border-radius:22px;box-shadow:0 20px 50px rgba(0,0,0,.35)}input{font-size:18px}table{font-size:17px}th,td{padding:14px 12px}}"
-    s = s + "</style></head><body>"
+    s = s + "</style><script>setTimeout(function(){location.reload()},3000)</script></head><body>"
     s = s + "<div class='top'><div class='logo'>H</div><h1>HEAVEN CLASSIC FASHIONS</h1><div class='brand-line'></div></div>"
     return s
 
@@ -335,12 +335,13 @@ def admin():
         page += "<div class=card><h2>Admin - Boss Only</h2>"
         page += f"<p>Shop 1 Total: UGX {t1:,}</p><p>Shop 2 Total: UGX {t2:,}</p><p><b>Grand Total: UGX {t1 + t2:,}</b></p>"
         page += messages_box("ADMIN")
-        page += photos_box("ADMIN")
         page += "<h3>What Each Shop Sold</h3>"
         page += f"<p><b>SHOP 1 SOLD:</b><br>{s1txt}</p>"
         page += f"<p><b>SHOP 2 SOLD:</b><br>{s2txt}</p>"
         page += f"<h3>SHOP 1 Full List</h3><table>{list1}</table>"
         page += f"<h3>SHOP 2 Full List</h3><table>{list2}</table>"
+        page += "<h3>Photos At The Bottom</h3>"
+        page += photos_box("ADMIN")
         page += "<p><a href=/messages>Messages</a> | <a href=/records>Records</a> | <a href=/logout>Logout</a></p></div>"
         return page
     except Exception as e:
