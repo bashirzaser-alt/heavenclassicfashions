@@ -180,7 +180,7 @@ def photos_box(me):
             html += "No photos yet"
         else:
             for p in msgs:
-                html += f"<div style='background:white;padding:8px;border-radius:10px;margin-bottom:8px'><b>{p['caption']}</b> <small>{p['date']} {p['time']}</small><br><img src=\"{p['image']}\" style='width:100%;border-radius:10px;margin-top:6px'></div>"
+                html += f"<div style='background:white;padding:8px;border-radius:10px;margin-bottom:8px'><b>{p['caption']}</b> <small>{p['date']} {p['time']}</small><br><img src=\"{p['image']}\" style='width:100%;border-radius:10px;margin-top:6px'><br><a class=del href=/delete-photo/{p['id']}>Delete Photo</a></div>"
         html += "</div>"
     return html
 
@@ -205,7 +205,7 @@ def whatsapp_box(me):
     pics = q("SELECT * FROM photos WHERE shop=? ORDER BY id DESC LIMIT 3", (me,))
     if pics:
         for p in pics:
-            html += f"<div style='background:white;padding:8px;border-radius:10px;margin-top:8px'><b>{p['caption']}</b><br><img src=\"{p['image']}\" style='width:100%;border-radius:10px;margin-top:6px'></div>"
+            html += f"<div style='background:white;padding:8px;border-radius:10px;margin-top:8px'><b>{p['caption']}</b><br><img src=\"{p['image']}\" style='width:100%;border-radius:10px;margin-top:6px'><br><a class=del href=/delete-photo/{p['id']}>Delete Photo</a></div>"
     return html
 
 def header(t):
@@ -388,6 +388,15 @@ def delete_sale(sale_id):
     if "shop" not in session:
         return redirect("/")
     q("DELETE FROM sales WHERE id=?", (sale_id,))
+    if session["shop"] == "ADMIN":
+        return redirect("/admin")
+    return redirect("/shop")
+
+@app.route("/delete-photo/<int:photo_id>")
+def delete_photo(photo_id):
+    if "shop" not in session:
+        return redirect("/")
+    q("DELETE FROM photos WHERE id=?", (photo_id,))
     if session["shop"] == "ADMIN":
         return redirect("/admin")
     return redirect("/shop")
