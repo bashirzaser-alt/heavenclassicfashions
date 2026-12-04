@@ -230,7 +230,7 @@ def header(t):
     s = s + "*{box-sizing:border-box}"
     s = s + "body{overflow-x:hidden}"
     s = s + "@media(min-width:768px){body{background:#0a0f4d;padding:28px}.top{padding:16px 0 22px}.top h1{font-size:44px;letter-spacing:8px}.card{max-width:1100px;margin:0 auto;padding:36px 42px;border-radius:22px;box-shadow:0 20px 50px rgba(0,0,0,.35)}input{font-size:18px}table{font-size:17px}th,td{padding:14px 12px}}"
-    s = s + "</style><script>setTimeout(function(){location.reload()},3000)</script></head><body>"
+    s = s + "</style><script>setTimeout(function(){location.reload()},60000)</script></head><body>"
     s = s + "<div class='top'><div class='logo'>H</div><h1>HEAVEN CLASSIC FASHIONS</h1><div class='brand-line'></div></div>"
     return s
 
@@ -248,7 +248,7 @@ def login():
     p = p + "<form method=POST>"
     p = p + "<input name=code placeholder=Enter-Shop-Code required>"
     p = p + "<button>Login</button></form></div>"
-    return header("ELEGANCE - CLASS - FASHION") + p
+    return header("ELEGANCE - CLASS - FASHION") + 
 @app.route("/shop", methods=["GET", "POST"])
 def shop():
     if "shop" not in session:
