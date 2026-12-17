@@ -1,10 +1,10 @@
 import os,sqlite3,base64,smtplib
 from email.mime.text import MIMEText
-from flask import Flask,request,redirect,session,g,jsonify
+from flask import Flask,request,redirect,session,g,jsonify,Response
 from datetime import datetime,timedelta
 from zoneinfo import ZoneInfo
 app=Flask(__name__)
-app.secret_key="heaven-123"
+app.secret_key="heaven-999-new"
 DATABASE_URL=os.environ.get("DATABASE_URL")
 USE_PG=bool(DATABASE_URL)
 def kampala_now():
@@ -59,15 +59,16 @@ def q(sql,params=()):
  return []
 SHOPS={"1234":"Shop 1","5678":"Shop 2","9999":"ADMIN"}
 LOGO="<div style='text-align:center;padding:16px 10px 8px'>"
-LOGO+="<div style='width:105px;height:105px;margin:0 auto;background:linear-gradient(145deg,#FFF8C5,#FFD700 40%,#FF8F00);border-radius:50%;display:flex;flex-direction:column;align-items:center;justify-content:center;border:3px solid #fff'>"
-LOGO+="<div style='font-size:20px'>CROWN</div>"
-LOGO+="<div style='font-family:Georgia,serif;font-size:26px;font-weight:900;color:#0f1663'>HCF</div>"
-LOGO+="<div style='font-size:15px'>DRESS</div></div>"
+LOGO+="<div style='width:105px;height:105px;margin:0 auto;background:#FFD700;border-radius:50%;display:flex;align-items:center;justify-content:center;border:3px solid #fff'>"
+LOGO+="<div style='font-family:Georgia,serif;font-size:30px;font-weight:900;color:#0f1663'>HCF</div>"
+LOGO+="</div>"
 LOGO+="<h1 style='font-family:Georgia,serif;font-size:28px;letter-spacing:4px;color:#FFD700;margin:10px 0 0'>HEAVEN CLASS<br><span style='font-size:19px;letter-spacing:8px'>FASHIONS</span></h1></div>"
 def header(t):
  s="<!DOCTYPE html><html><head><meta name='viewport' content='width=device-width,initial-scale=1'>"
  s+="<title>"+t+"</title>"
  s+="<link rel='manifest' href='/manifest.json'>"
+ s+="<link rel='icon' href='/icon.svg'>"
+ s+="<link rel='apple-touch-icon' href='/icon.svg'>"
  s+="<meta name='theme-color' content='#0f1663'>"
  s+="<style>"
  s+="body{background:#0f1663;font-family:Arial;margin:0;padding:0}"
@@ -87,6 +88,7 @@ OFF+="function hcfSet(a){localStorage.setItem('hcf_pending',JSON.stringify(a))}"
 OFF+="function hcfBar(){let el=document.getElementById('hcf-net');if(!el)return;let p=hcfGet();if(!navigator.onLine){el.innerHTML='OFFLINE Saved ('+p.length+')';el.style.background='#f8d7da'}else if(p.length>0){el.innerHTML='Syncing '+p.length;el.style.background='#fff3cd'}else{el.innerHTML='ONLINE';el.style.background='#d4edda'}}"
 OFF+="async function hcfSync(){let p=hcfGet();if(p.length==0){hcfBar();return}if(!navigator.onLine)return;try{let r=await fetch('/api/sync',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({sales:p})});let j=await r.json();if(j.ok){hcfSet([]);hcfBar();setTimeout(()=>location.reload(),800)}}catch(e){}}"
 OFF+="window.addEventListener('online',()=>{hcfBar();hcfSync()});window.addEventListener('offline',hcfBar);setInterval(hcfSync,15000);document.addEventListener('DOMContentLoaded',()=>{hcfBar();hcfSync()});"
+OFF+="if('serviceWorker' in navigator){navigator.serviceWorker.register('/sw.js')}"
 OFF+="</script>"
 NOTIF="<script>"
 NOTIF+="if('Notification' in window && Notification.permission=='default'){Notification.requestPermission()}"
@@ -101,6 +103,47 @@ INSTALL_JS+="function hcfInstallApp(){if(hcfInstall){hcfInstall.prompt()}}"
 INSTALL_JS+="</script>"
 INSTALL_BTN="<button id='hcf-install-btn' onclick='hcfInstallApp()' style='display:none;background:#FFD700;color:#000;margin:10px 0'>Install HCF App</button>"
 NET="<div id='hcf-net' style='text-align:center;padding:10px;font-weight:bold;background:#d4edda'>ONLINE</div>"
+def topbar(me):
+ if me=="ADMIN":
+  msgs=q("SELECT * FROM messages WHERE sender!='ADMIN'")
+  pics=q("SELECT * FROM photos")
+ else:
+  msgs=q("SELECT * FROM messages WHERE sender='ADMIN' AND (receiver=? OR receiver='ALL')",(me,))
+  pics=q("SELECT * FROM photos WHERE shop=?",(me,))
+ mc=len(msgs)
+ pc=len(pics)
+ total=mc+pc
+ b1=""
+ if mc>0:
+  b1="<span style='position:absolute;top:-6px;right:-6px;background:red;color:white;font-size:11px;padding:2px 6px;border-radius:50%'>"+str(mc)+"</span>"
+ b2=""
+ if pc>0:
+  b2="<span style='position:absolute;top:-6px;right:-6px;background:red;color:white;font-size:11px;padding:2px 6px;border-radius:50%'>"+str(pc)+"</span>"
+ b3=""
+ if total>0:
+  b3="<span style='position:absolute;top:-6px;right:-6px;background:red;color:white;font-size:11px;padding:2px 6px;border-radius:50%'>"+str(total)+"</span>"
+ t="<div style='background:#0f1663;display:flex;justify-content:space-around;align-items:center;padding:12px 5px;position:sticky;top:0;z-index:99'>"
+ t+="<a href=/shop style='color:white;font-size:18px'>HOME</a>"
+ t+="<a href=/messages style='color:white;font-size:18px;position:relative'>MSG"+b1+"</a>"
+ t+="<a href=/messages style='color:white;font-size:18px;position:relative'>PHOTO"+b2+"</a>"
+ t+="<a href=/messages style='color:white;font-size:18px;position:relative'>BELL"+b3+"</a>"
+ t+="</div>"
+ return t
+@app.route("/icon.svg")
+def icon_svg():
+ svg="<svg xmlns='http://www.w3.org/2000/svg' width='512' height='512'>"
+ svg+="<circle cx='256' cy='256' r='250' fill='#FFD700' stroke='white' stroke-width='10'/>"
+ svg+="<text x='256' y='240' font-family='Georgia' font-size='110' font-weight='900' fill='#0f1663' text-anchor='middle'>HCF</text>"
+ svg+="<text x='256' y='320' font-family='Georgia' font-size='38' font-weight='bold' fill='#0f1663' text-anchor='middle'>HEAVEN CLASS</text>"
+ svg+="<text x='256' y='365' font-family='Georgia' font-size='38' font-weight='bold' fill='#0f1663' text-anchor='middle'>FASHIONS</text>"
+ svg+="</svg>"
+ return Response(svg,mimetype="image/svg+xml")
+@app.route("/sw.js")
+def sw_js():
+ js="self.addEventListener('install',e=>{self.skipWaiting()});"
+ js+="self.addEventListener('activate',e=>{self.clients.claim()});"
+ js+="self.addEventListener('fetch',e=>{e.respondWith(fetch(e.request).catch(()=>new Response('Offline - data saved on phone')))});"
+ return Response(js,mimetype="application/javascript")
 @app.route("/manifest.json")
 def manifest():
  d={}
@@ -110,6 +153,7 @@ def manifest():
  d["display"]="standalone"
  d["background_color"]="#0f1663"
  d["theme_color"]="#0f1663"
+ d["icons"]=[{"src":"/icon.svg","sizes":"512x512","type":"image/svg+xml","purpose":"any maskable"}]
  return jsonify(d)
 @app.route("/api/lastmsg")
 def api_lastmsg():
@@ -253,7 +297,7 @@ def shop():
   rows+="<td><a class=del href=/delete/"+str(sid)+">Delete</a></td></tr>"
  if rows=="":
   rows="<tr><td colspan=5>No sales yet</td></tr>"
- page=header(shop_name)+NET+bell_box(shop_name)
+ page=header(shop_name)+topbar(shop_name)+NET+bell_box(shop_name)
  page+="<div class=card><h2>"+shop_name+"</h2>"
  page+="<p style='text-align:center'>"+today+"</p>"
  page+="<p style='text-align:center'><b>Today: UGX "+str(total)+"</b></p>"
@@ -355,7 +399,7 @@ def admin():
   ot=0
   op=0
   ob=0
- page=header("ADMIN")+NET+bell_box("ADMIN")
+ page=header("ADMIN")+topbar("ADMIN")+NET+bell_box("ADMIN")
  page+="<div class=card><h2>Admin - Boss Only</h2>"
  page+="<p style='text-align:center'>Today: "+today+"</p>"
  page+="<p style='text-align:center'><b>Shop 1: UGX "+str(t1)+"</b><br>"
@@ -407,7 +451,7 @@ def records():
   if r=="":
    r="<tr><td colspan=6>No records</td></tr>"
   return r
- page=header("RECORDS")+NET+bell_box("ADMIN")
+ page=header("RECORDS")+topbar("ADMIN")+NET+bell_box("ADMIN")
  page+="<div class=card><h2>Records - ADMIN ONLY - Last 1 Month</h2>"
  page+="<p style='text-align:center'><b>Shop 1: UGX "+str(t1)+"</b> | "
  page+="<b>Shop 2: UGX "+str(t2)+"</b> | <b>Grand: UGX "+str(t1+t2)+"</b></p>"
@@ -474,7 +518,7 @@ def orders():
   rows+="<a class=del href=/order-delete/"+str(o["id"])+">Delete</a></td></tr>"
  if rows=="":
   rows="<tr><td colspan=8>No orders yet</td></tr>"
- page=header("ORDERS")+NET+bell_box("ADMIN")
+ page=header("ORDERS")+topbar("ADMIN")+NET+bell_box("ADMIN")
  page+="<div class=card><h2>ORDERS - ADMIN ONLY</h2>"
  page+="<p style='text-align:center'><b>Made: UGX "+str(to)+"</b><br>"
  page+="<b>Paid: UGX "+str(tp)+"</b><br>"
@@ -519,7 +563,7 @@ def customer_view(name):
  ct+="---\nThank you, Heaven Class Fashions"
  if rows=="":
   rows="<tr><td colspan=6>No orders</td></tr>"
- page=header(name)+NET
+ page=header(name)+topbar("ADMIN")+NET
  page+="<div class=card><h2>"+name+"</h2>"
  page+="<p style='text-align:center'><b>Total: UGX "+str(total)+"</b><br>"
  page+="<b>Paid: UGX "+str(paid)+"</b><br>"
@@ -745,7 +789,7 @@ def messages():
   html+="</div>"
  if html=="":
   html="<p>No messages yet</p>"
- page=header("MESSAGES")+NET+bell_box(me)
+ page=header("MESSAGES")+topbar(me)+NET+bell_box(me)
  page+="<div class=card><h2>Messages</h2>"
  page+="<form method=POST>"
  page+="<input name=message placeholder='Type message...' required>"
