@@ -11,6 +11,11 @@ DATABASE_URL=os.environ.get("DATABASE_URL")
 USE_PG=bool(DATABASE_URL)
 def kampala_now():
  return datetime.now(ZoneInfo("Africa/Kampala"))
+def val(row,key):
+ try:
+  return row[key]
+ except Exception:
+  return ""
 def get_db():
  if "db" not in g:
   if USE_PG:
@@ -177,16 +182,18 @@ def sw_js():
  return Response(js,mimetype="application/javascript")
 @app.route("/manifest.json")
 def manifest():
- d={"name":"Heaven Class Fashions","short_name":"HCF","start_url":"/","display":"standalone"}
- d["background_color"]="#0f1663"
- d["theme_color"]="#0f1663"
- d["icons"]=[{"src":"/icon.svg","sizes":"512x512","type":"image/svg+xml","purpose":"any maskable"}]
+ d=dict(name="Heaven Class Fashions",short_name="HCF")
+ d.update(start_url="/",display="standalone")
+ d.update(background_color="#0f1663",theme_color="#0f1663")
+ icon=dict(src="/icon.svg",sizes="512x512")
+ icon.update(type="image/svg+xml",purpose="any maskable")
+ d.update(icons=[icon])
  return jsonify(d)
 @app.route("/api/lastmsg")
 def api_lastmsg():
  if "shop" not in session:
-  return jsonify({"msg":""})
- me=session["shop"]
+  return jsonify(dict(msg=""))
+ me=session.get("shop")
  if me=="ADMIN":
   msgs=q("SELECT * FROM messages WHERE sender!='ADMIN' ORDER BY id DESC LIMIT 1")
  else:
@@ -194,17 +201,17 @@ def api_lastmsg():
   sql+="AND (receiver=? OR receiver='ALL') ORDER BY id DESC LIMIT 1"
   msgs=q(sql,(me,))
  if not msgs:
-  return jsonify({"msg":""})
- return jsonify({"msg":str(msgs[0]["message"])[:100]})
+  return jsonify(dict(msg=""))
+ return jsonify(dict(msg=str(val(msgs[0],'message'))[:100]))
 @app.route("/api/sync",methods=["POST"])
 def api_sync():
  if "shop" not in session:
-  return jsonify({"ok":False}),401
+  return jsonify(dict(ok=False)),401
  data=request.get_json(force=True,silent=True) or {}
  saved=0
  for s in data.get("sales",[]):
   try:
-   shop=s.get("shop") or session["shop"]
+   shop=s.get("shop") or session.get("shop")
    item=str(s.get("item","")).strip()
    qty=clean_num(s.get("qty",1),1)
    price=clean_num(s.get("price",0),0)
@@ -221,14 +228,14 @@ def api_sync():
    saved+=1
   except Exception:
    continue
- return jsonify({"ok":True,"saved":saved})
+ return jsonify(dict(ok=True,saved=saved))
 @app.route("/",methods=["GET","POST"])
 def login():
  if request.method=="POST":
   code=request.form.get("code","").strip()
   if code in SHOPS:
-   session["shop"]=SHOPS[code]
-   if session["shop"]=="ADMIN":
+   session["shop"]=SHOPS.get(code)
+   if session.get("shop")=="ADMIN":
     return redirect("/admin")
    return redirect("/shop")
   p2=header("WELCOME")
@@ -253,12 +260,12 @@ def send_monthly_report():
  total=0
  text="Heaven Class - "+mname+"\n\n"
  for s in sales:
-  qty=int(s["qty"] or 0)
-  price=int(s["price"] or 0)
+  qty=int(val(s,'qty') or 0)
+  price=int(val(s,'price') or 0)
   amt=qty*price
   total+=amt
-  text+=str(s["date"])+" - "+str(s["shop"])+" - "
-  text+=str(s["item"])+" - "+str(qty)+" x "+str(price)
+  text+=str(val(s,'date'))+" - "+str(val(s,'shop'))+" - "
+  text+=str(val(s,'item'))+" - "+str(qty)+" x "+str(price)
   text+=" = "+str(amt)+" UGX\n"
  text+="\nTOTAL: "+str(total)+" UGX"
  msg=MIMEText(text)
@@ -272,7 +279,7 @@ def send_monthly_report():
  return "Sent "+mname
 @app.route("/send-report")
 def send_report_route():
- if "shop" not in session or session["shop"]!="ADMIN":
+ if session.get("shop")!="ADMIN":
   return redirect("/")
  return send_monthly_report()
 def bell_box(me):
@@ -291,7 +298,7 @@ def bell_box(me):
   b="<div style='text-align:center;background:#fff;padding:10px;"
   b+="border-radius:12px;margin:10px 0'>No new messages</div>"
   return b
- txt=str(msgs[0]["message"])[:80]
+ txt=str(val(msgs[0],'message'))[:80]
  if txt.startswith("VOICE:"):
   txt="Voice message"
  b="<a href=/messages style='display:block;text-align:center;"
@@ -304,9 +311,9 @@ def bell_box(me):
 def shop():
  if "shop" not in session:
   return redirect("/")
- if session["shop"]=="ADMIN":
+ if session.get("shop")=="ADMIN":
   return redirect("/admin")
- shop_name=session["shop"]
+ shop_name=session.get("shop")
  today=kampala_now().strftime("%Y-%m-%d")
  if request.method=="POST":
   item=request.form.get("item","").strip()
@@ -327,14 +334,14 @@ def shop():
  total=0
  rows=""
  for s in sales:
-  qty=int(s["qty"] or 0)
-  amt=qty*int(s["price"] or 0)
+  qty=int(val(s,'qty') or 0)
+  amt=qty*int(val(s,'price') or 0)
   total+=amt
-  rows+="<tr><td>"+str(s["time"])+"</td>"
-  rows+="<td>"+str(s["item"])+"</td>"
+  rows+="<tr><td>"+str(val(s,'time'))+"</td>"
+  rows+="<td>"+str(val(s,'item'))+"</td>"
   rows+="<td>"+str(qty)+"</td>"
   rows+="<td>UGX "+str(amt)+"</td>"
-  rows+="<td><a class=del href=/delete/"+str(s["id"])+">Delete</a></td></tr>"
+  rows+="<td><a class=del href=/delete/"+str(val(s,'id'))+">Delete</a></td></tr>"
  if rows=="":
   rows="<tr><td colspan=5>No sales yet</td></tr>"
  page=header(shop_name)+topbar(shop_name)+NET+bell_box(shop_name)
@@ -375,14 +382,14 @@ def delete_sale(sale_id):
  if "shop" not in session:
   return redirect("/")
  q("DELETE FROM sales WHERE id=?",(sale_id,))
- return redirect("/admin" if session["shop"]=="ADMIN" else "/shop")
+ return redirect("/admin" if session.get("shop")=="ADMIN" else "/shop")
 @app.route("/logout")
 def logout():
  session.clear()
  return redirect("/")
 @app.route("/admin")
 def admin():
- if "shop" not in session or session["shop"]!="ADMIN":
+ if session.get("shop")!="ADMIN":
   return redirect("/shop")
  today=kampala_now().strftime("%Y-%m-%d")
  sales=q("SELECT * FROM sales WHERE date=? ORDER BY id DESC",(today,))
@@ -391,13 +398,269 @@ def admin():
  sum1={}
  sum2={}
  for s in sales:
-  qty=int(s["qty"] or 0)
-  amt=qty*int(s
+  qty=int(val(s,'qty') or 0)
+  amt=qty*int(val(s,'price') or 0)
+  row="<tr><td>"+str(val(s,'time'))+"</td>"
+  row+="<td>"+str(val(s,'item'))+"</td>"
+  row+="<td>"+str(qty)+"</td>"
+  row+="<td>UGX "+str(amt)+"</td>"
+  row+="<td><a class=del href=/delete/"+str(val(s,'id'))+">Delete</a></td></tr>"
+  if str(val(s,'shop'))=="Shop 1":
+   t1+=amt
+   list1+=row
+   k=str(val(s,'item'))
+   sum1[k]=sum1.get(k,0)+qty
+  else:
+   t2+=amt
+   list2+=row
+   k=str(val(s,'item'))
+   sum2[k]=sum2.get(k,0)+qty
+ if list1=="":
+  list1="<tr><td colspan=5>No sales yet</td></tr>"
+ if list2=="":
+  list2="<tr><td colspan=5>No sales yet</td></tr>"
+ s1txt="".join(k+" x "+str(v)+"<br>" for k,v in sum1.items())
+ s2txt="".join(k+" x "+str(v)+"<br>" for k,v in sum2.items())
+ if not s1txt:
+  s1txt="Nothing sold yet"
+ if not s2txt:
+  s2txt="Nothing sold yet"
+ ao=q("SELECT * FROM orders ORDER BY id DESC")
+ ot=sum(int(val(o,'total') or 0) for o in ao)
+ op=sum(int(val(o,'paid') or 0) for o in ao)
+ ob=sum(int(val(o,'balance') or 0) for o in ao)
+ page=header("ADMIN")+topbar("ADMIN")+NET+bell_box("ADMIN")
+ page+="<div class=card><h2>Admin - Boss Only</h2>"
+ page+="<p style='text-align:center'>Today: "+today+"</p>"
+ page+="<p style='text-align:center'>"
+ page+="<b>Shop 1: UGX "+str(t1)+"</b><br>"
+ page+="<b>Shop 2: UGX "+str(t2)+"</b><br>"
+ page+="<b>Grand: UGX "+str(t1+t2)+"</b></p>"
+ page+="<div style='background:#FFF8E7;border-radius:12px;"
+ page+="padding:12px;text-align:center'><b>ORDERS</b><br>"
+ page+="Made: UGX "+str(ot)+" | Paid: UGX "+str(op)+" | "
+ page+="<b style='color:#d32f2f'>Balance: UGX "+str(ob)+"</b><br>"
+ page+="<a href=/orders>Open Orders</a></div>"
+ page+="<h3>SHOP 1 SOLD</h3><p>"+s1txt+"</p>"
+ page+="<h3>SHOP 2 SOLD</h3><p>"+s2txt+"</p>"
+ page+="<h3>SHOP 1 List</h3><div class=wrap><table>"+list1+"</table></div>"
+ page+="<h3>SHOP 2 List</h3><div class=wrap><table>"+list2+"</table></div>"
+ page+="<p style='text-align:center'>"
+ page+="<a href=/messages>Messages</a> | "
+ page+="<a href=/records>Records</a> | "
+ page+="<a href=/orders>Orders</a> | "
+ page+="<a href=/send-report>Send Monthly Report</a> | "
+ page+="<a href=/logout>Logout</a></p></div>"
+ return page+OFF+NOTIF+INSTALL_JS
+@app.route("/records")
+def records():
+ if "shop" not in session:
+  return redirect("/")
+ if session.get("shop")!="ADMIN":
+  return redirect("/shop")
+ shop_filter=request.args.get("shop","Shop 1")
+ one_month_ago=(kampala_now()-timedelta(days=30)).strftime("%Y-%m-%d")
+ sql="SELECT * FROM sales WHERE shop=? AND date>=? "
+ sql+="ORDER BY date DESC, id DESC"
+ sales=q(sql,(shop_filter,one_month_ago))
+ month_total=0
+ for s in sales:
+  month_total+=int(val(s,'qty') or 0)*int(val(s,'price') or 0)
+ from collections import OrderedDict
+ by_date=OrderedDict()
+ for s in sales:
+  d=str(val(s,'date'))
+  if d not in by_date:
+   by_date[d]=[]
+  by_date[d].append(s)
+ page=header("RECORDS")+topbar("ADMIN")+NET+bell_box("ADMIN")
+ page+="<div class=card><h2>"+shop_filter+" Records</h2>"
+ page+="<p style='text-align:center'>"
+ page+="<b>TOTAL THIS MONTH: UGX "+str(month_total)+"</b></p>"
+ page+="<p style='text-align:center'>"
+ page+="<a href=/records?shop=Shop%201>Shop 1 Records</a> | "
+ page+="<a href=/records?shop=Shop%202>Shop 2 Records</a></p>"
+ if not by_date:
+  page+="<p style='text-align:center'>No records this month</p>"
+ for d,items in by_date.items():
+  day_total=0
+  for s in items:
+   day_total+=int(val(s,'qty') or 0)*int(val(s,'price') or 0)
+  page+="<h3 style='background:#0f1663;color:white;padding:10px;border-radius:10px'>"
+  page+=d+" - TOTAL THAT DAY: UGX "+str(day_total)+"</h3>"
+  page+="<div class=wrap><table>"
+  page+="<tr><th>Time</th><th>Item</th><th>Qty</th><th>Total</th></tr>"
+  for s in items:
+   amt=int(val(s,'qty') or 0)*int(val(s,'price') or 0)
+   page+="<tr><td>"+str(val(s,'time'))+"</td>"
+   page+="<td>"+str(val(s,'item'))+"</td>"
+   page+="<td>"+str(val(s,'qty'))+"</td>"
+   page+="<td>UGX "+str(amt)+"</td></tr>"
+  page+="</table></div>"
+ page+="<p style='text-align:center'>"
+ page+="<a href=/admin>Back</a> | <a href=/orders>Orders</a></p></div>"
+ return page+OFF+NOTIF+INSTALL_JS
+@app.route("/orders",methods=["GET","POST"])
+def orders():
+ if "shop" not in session:
+  return redirect("/")
+ if session.get("shop")!="ADMIN":
+  return redirect("/shop")
+ if request.method=="POST":
+  customer=request.form.get("customer","").strip()
+  item=request.form.get("item","").strip()
+  qty=clean_num(request.form.get("qty","1"),1)
+  price=clean_num(request.form.get("price","0"),0)
+  paid=clean_num(request.form.get("paid","0"),0)
+  shop=request.form.get("shop","Shop 1")
+  total=qty*price
+  balance=total-paid
+  status="PAID" if balance<=0 else ("PARTIAL" if paid>0 else "NOT PAID")
+  if balance<0:
+   balance=0
+  now=kampala_now()
+  sql="INSERT INTO orders "
+  sql+="(customer,item,qty,price,total,paid,balance,status,shop,date,time) "
+  sql+="VALUES (?,?,?,?,?,?,?,?,?,?,?)"
+  vals=(customer,item,qty,price,total,paid,balance,status,shop)
+  vals+=(now.strftime("%Y-%m-%d"),now.strftime("%H:%M"))
+  q(sql,vals)
+  return redirect("/orders")
+ ao=q("SELECT * FROM orders ORDER BY id DESC")
+ to=sum(int(val(o,'total') or 0) for o in ao)
+ tp=sum(int(val(o,'paid') or 0) for o in ao)
+ tb=sum(int(val(o,'balance') or 0) for o in ao)
+ rows=""
+ for o in ao:
+  rows+="<tr><td>"+str(val(o,'date'))+"</td>"
+  rows+="<td><a href=/customer/"+str(val(o,'customer'))+">"
+  rows+=str(val(o,'customer'))+"</a><br>"+str(val(o,'shop'))+"</td>"
+  rows+="<td>"+str(val(o,'item'))+"<br>"
+  rows+=str(val(o,'qty'))+" x "+str(val(o,'price'))+"</td>"
+  rows+="<td>UGX "+str(val(o,'total'))+"</td>"
+  rows+="<td>UGX "+str(val(o,'paid'))+"</td>"
+  rows+="<td><b>UGX "+str(val(o,'balance'))+"</b></td>"
+  rows+="<td>"+str(val(o,'status'))+"</td>"
+  rows+="<td><a href=/order-pay/"+str(val(o,'id'))+">Add Payment</a><br>"
+  rows+="<a class=del href=/order-delete/"+str(val(o,'id'))+">Delete</a></td></tr>"
+ if rows=="":
+  rows="<tr><td colspan=8>No orders yet</td></tr>"
+ page=header("ORDERS")+topbar("ADMIN")+NET+bell_box("ADMIN")
+ page+="<div class=card><h2>ORDERS - ADMIN ONLY</h2>"
+ page+="<p style='text-align:center'>"
+ page+="<b>Made: UGX "+str(to)+"</b><br>"
+ page+="<b>Paid: UGX "+str(tp)+"</b><br>"
+ page+="<b style='color:#d32f2f'>Balance: UGX "+str(tb)+"</b></p>"
+ page+="<h3>Add New Order</h3><form method=POST>"
+ page+="<input name=customer placeholder='Customer' required>"
+ page+="<input name=item placeholder='Item' required>"
+ page+="<input name=qty type=number placeholder='Qty' required>"
+ page+="<input name=price type=number placeholder='Price per pc' required>"
+ page+="<input name=paid type=number placeholder='Paid now' value='0'>"
+ page+="<select name=shop><option>Shop 1</option><option>Shop 2</option></select>"
+ page+="<button>+ Save Order</button></form>"
+ page+="<h3>All Orders</h3><div class=wrap><table>"
+ page+="<tr><th>Date</th><th>Customer</th><th>Item</th><th>Total</th>"
+ page+="<th>Paid</th><th>Balance</th><th>Status</th><th></th></tr>"
+ page+=rows+"</table></div>"
+ page+="<p style='text-align:center'><a href=/admin>Back</a></p></div>"
+ return page+OFF+NOTIF+INSTALL_JS
+@app.route("/customer/<name>")
+def customer_view(name):
+ if session.get("shop")!="ADMIN":
+  return redirect("/shop")
+ co=q("SELECT * FROM orders WHERE customer=? ORDER BY id DESC",(name,))
+ total=sum(int(val(o,'total') or 0) for o in co)
+ paid=sum(int(val(o,'paid') or 0) for o in co)
+ balance=sum(int(val(o,'balance') or 0) for o in co)
+ rows=""
+ ct="HEAVEN CLASS FASHIONS - "+name+"\n"
+ for o in co:
+  rows+="<tr><td>"+str(val(o,'date'))+"</td>"
+  rows+="<td>"+str(val(o,'item'))+"<br>"
+  rows+=str(val(o,'qty'))+" x "+str(val(o,'price'))+"</td>"
+  rows+="<td>UGX "+str(val(o,'total'))+"</td>"
+  rows+="<td>UGX "+str(val(o,'paid'))+"</td>"
+  rows+="<td><b>UGX "+str(val(o,'balance'))+"</b></td>"
+  rows+="<td>"+str(val(o,'status'))+"</td></tr>"
+  ct+=str(val(o,'date'))+" - "+str(val(o,'item'))+" - "
+  ct+=str(val(o,'qty'))+" x "+str(val(o,'price'))
+  ct+=" = "+str(val(o,'total'))
+  ct+=" | Paid "+str(val(o,'paid'))
+  ct+=" | Bal "+str(val(o,'balance'))+"\n"
+ ct+="Total: "+str(total)+" | Paid: "+str(paid)
+ ct+=" | Balance: "+str(balance)+"\n---\n"
+ ct+="Thank you, Heaven Class Fashions"
+ if rows=="":
+  rows="<tr><td colspan=6>No orders</td></tr>"
+ page=header(name)+topbar("ADMIN")+NET
+ page+="<div class=card><h2>"+name+"</h2>"
+ page+="<p style='text-align:center'>"
+ page+="<b>Total: UGX "+str(total)+"</b><br>"
+ page+="<b>Paid: UGX "+str(paid)+"</b><br>"
+ page+="<b style='color:#d32f2f;font-size:18px'>"
+ page+="TOTAL BALANCE: UGX "+str(balance)+"</b></p>"
+ page+="<h3>Copy To WhatsApp</h3>"
+ page+="<textarea id='hcf-copy' style='width:100%;height:140px;padding:12px'>"
+ page+=ct+"</textarea>"
+ page+="<button onclick=\"let t=document.getElementById('hcf-copy');"
+ page+="t.select();document.execCommand('copy');alert('Copied')\" "
+ page+="style='background:#1ABC9C'>Copy All</button>"
+ page+="<h3>All Orders For This Customer</h3>"
+ page+="<div class=wrap><table>"
+ page+="<tr><th>Date</th><th>Item</th><th>Total</th>"
+ page+="<th>Paid</th><th>Balance</th><th>Status</th></tr>"
+ page+=rows+"</table></div>"
+ page+="<h3>Add New Order For "+name+"</h3>"
+ page+="<form method=POST action=/orders>"
+ page+="<input type=hidden name=customer value='"+name+"'>"
+ page+="<input name=item placeholder='Item' required>"
+ page+="<input name=qty type=number placeholder='Qty' required>"
+ page+="<input name=price type=number placeholder='Price' required>"
+ page+="<input name=paid type=number placeholder='Paid now' value='0'>"
+ page+="<select name=shop><option>Shop 1</option><option>Shop 2</option></select>"
+ page+="<button>+ Add New Order</button></form>"
+ page+="<p style='text-align:center'><a href=/orders>Back</a></p></div>"
+ return page+OFF+NOTIF+INSTALL_JS
+@app.route("/order-pay/<int:oid>",methods=["GET","POST"])
+def order_pay(oid):
+ if session.get("shop")!="ADMIN":
+  return redirect("/shop")
+ rows=q("SELECT * FROM orders WHERE id=?",(oid,))
+ if not rows:
+  return redirect("/orders")
+ o=rows[0]
+ if request.method=="POST":
+  add=clean_num(request.form.get("add_paid","0"),0)
+  np=int(val(o,'paid') or 0)+add
+  nb=int(val(o,'total') or 0)-np
+  st="PAID" if nb<=0 else "PARTIAL"
+  if nb<0:
+   nb=0
+  q("UPDATE orders SET paid=?,balance=?,status=? WHERE id=?",(np,nb,st,oid))
+  return redirect("/orders")
+ page=header("ADD PAYMENT")+"<div class=card><h2>Add Payment</h2>"
+ page+="<p style='text-align:center'>"
+ page+="<b>"+str(val(o,'customer'))+"</b> - "+str(val(o,'item'))+"<br>"
+ page+="Total: UGX "+str(val(o,'total'))+" | "
+ page+="Paid: UGX "+str(val(o,'paid'))+" | "
+ page+="Balance: UGX "+str(val(o,'balance'))+"</p>"
+ page+="<form method=POST>"
+ page+="<input name=add_paid type=number placeholder='Amount paying now' required>"
+ page+="<button>Save Payment</button></form>"
+ page+="<p style='text-align:center'><a href=/orders>Back</a></p></div>"
+ return page
+@app.route("/order-delete/<int:oid>")
+def order_delete(oid):
+ if session.get("shop")!="ADMIN":
+  return redirect("/shop")
+ q("DELETE FROM orders WHERE id=?",(oid,))
+ return redirect("/orders")
 @app.route("/messages",methods=["GET","POST"])
 def messages():
  if "shop" not in session:
   return redirect("/")
- me=session["shop"]
+ me=session.get("shop")
  if request.method=="POST":
   msg=request.form.get("message","").strip()
   now=kampala_now()
@@ -420,17 +683,17 @@ def messages():
   all_msgs=q(sql,(me,me))
  for m in all_msgs:
   sql="SELECT * FROM reads WHERE msg_id=? AND reader=?"
-  exists=q(sql,(m["id"],me))
+  exists=q(sql,(val(m,'id'),me))
   if not exists:
-   q("INSERT INTO reads (msg_id,reader) VALUES (?,?)",(m["id"],me))
+   q("INSERT INTO reads (msg_id,reader) VALUES (?,?)",(val(m,'id'),me))
  html=""
  def show_msg(m):
-  txt=str(m["message"])
+  txt=str(val(m,'message'))
   h="<div class='msg' style='background:#f7f7f7;"
   h+="padding:12px;border-radius:12px;margin:10px 0'>"
-  h+="<b>"+str(m["sender"])+"</b><br>"
-  h+="<small>"+str(m["date"])+" "
-  h+=str(m["time"])+"</small><br>"
+  h+="<b>"+str(val(m,'sender'))+"</b><br>"
+  h+="<small>"+str(val(m,'date'))+" "
+  h+=str(val(m,'time'))+"</small><br>"
   if txt.startswith("VOICE:"):
    h+="<audio controls src='"+txt[6:]+"'"
    h+=" style='width:100%'></audio></div>"
