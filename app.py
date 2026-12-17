@@ -76,8 +76,8 @@ def header(t):
  s+="h2,h3{text-align:center;color:#0f1663}"
  s+="input,select{width:100%;padding:14px;margin:7px 0;border:2px solid #e0e0e0;border-radius:13px;font-size:16px}"
  s+="button{width:100%;padding:15px;background:#0f1663;color:white;border:none;border-radius:13px;font-size:17px;font-weight:bold}"
- s+="table{width:100%;border-collapse:collapse;font-size:13px;min-width:600px}"
- s+="th,td{padding:6px;border-bottom:1px solid #eee;text-align:left}"
+ s+="table{width:100%;border-collapse:collapse;font-size:12px}"
+ s+="th,td{padding:5px 4px;border-bottom:1px solid #eee;text-align:left;word-break:break-word;white-space:normal}"
  s+="a{color:#0f1663;font-weight:bold;text-decoration:none}"
  s+=".del{color:#d32f2f;background:#ffebeb;border:1px solid #ffcaca;padding:7px 14px;border-radius:9px;display:inline-block;font-size:14px;font-weight:bold}"
  s+=".wrap{overflow-x:auto;width:100%}"
@@ -106,28 +106,25 @@ NET="<div id='hcf-net' style='text-align:center;padding:10px;font-weight:bold;ba
 def topbar(me):
  if me=="ADMIN":
   msgs=q("SELECT * FROM messages WHERE sender!='ADMIN'")
-  pics=q("SELECT * FROM photos")
  else:
   msgs=q("SELECT * FROM messages WHERE sender='ADMIN' AND (receiver=? OR receiver='ALL')",(me,))
-  pics=q("SELECT * FROM photos WHERE shop=?",(me,))
  mc=len(msgs)
- pc=len(pics)
- total=mc+pc
  badge=""
- if total>0:
-  num=str(total)
-  if total>9:
+ if mc>0:
+  num=str(mc)
+  if mc>9:
    num="9+"
   badge="<span style='position:absolute;top:-8px;right:-10px;background:#ff0000;color:white;font-size:12px;font-weight:bold;padding:3px 7px;border-radius:50%'>"+num+"</span>"
  home="<span style='font-size:26px;color:white'>H</span>"
  mess="<span style='position:relative;display:inline-block;width:34px;height:34px;background:black;border-radius:50%;text-align:center;line-height:34px;color:white;font-size:20px;font-weight:bold'>M</span>"
- cam="<span style='font-size:26px;color:white'>C</span>"
- bell="<span style='font-size:26px;color:white'>B</span>"
+ s1="<span style='font-size:18px;color:white;font-weight:bold'>S1</span>"
+ s2="<span style='font-size:18px;color:white;font-weight:bold'>S2</span>"
  t="<div style='background:#0f1663;display:flex;justify-content:space-around;align-items:center;padding:14px 5px;position:sticky;top:0;z-index:99'>"
  t+="<a href=/shop>"+home+"</a>"
  t+="<a href=/messages style='position:relative'>"+mess+badge+"</a>"
- t+="<a href=/messages>"+cam+"</a>"
- t+="<a href=/messages>"+bell+"</a>"
+ if me=="ADMIN":
+  t+="<a href=/records?shop=Shop%201>"+s1+"</a>"
+  t+="<a href=/records?shop=Shop%202>"+s2+"</a>"
  t+="</div>"
  return t
 @app.route("/icon.svg")
@@ -276,356 +273,7 @@ def shop():
  today=kampala_now().strftime("%Y-%m-%d")
  if request.method=="POST":
   item=request.form.get("item","").strip()
-  qty=int(request.form.get("qty",1) or 1)
-  price=int(request.form.get("price",0) or 0)
-  tm=kampala_now().strftime("%H:%M")
-  cid=shop_name+"-"+today+"-"+tm+"-"+item+"-"+str(qty)+"-"+str(price)+"-"+str(datetime.now().timestamp())
-  q("INSERT INTO sales (shop,item,qty,price,date,time,client_id) VALUES (?,?,?,?,?,?,?)",(shop_name,item,qty,price,today,tm,cid))
-  return redirect("/shop")
- sales=q("SELECT * FROM sales WHERE shop=? AND date=? ORDER BY id DESC",(shop_name,today))
- total=0
- rows=""
- for s in sales:
-  qty=int(s["qty"] or 0)
-  price=int(s["price"] or 0)
-  amt=qty*price
-  total+=amt
-  sid=s["id"]
-  rows+="<tr><td>"+str(s["time"])+"</td>"
-  rows+="<td>"+str(s["item"])+"</td>"
-  rows+="<td>"+str(qty)+"</td>"
-  rows+="<td>UGX "+str(amt)+"</td>"
-  rows+="<td><a class=del href=/delete/"+str(sid)+">Delete</a></td></tr>"
- if rows=="":
-  rows="<tr><td colspan=5>No sales yet</td></tr>"
- page=header(shop_name)+topbar(shop_name)+NET+bell_box(shop_name)
- page+="<div class=card><h2>"+shop_name+"</h2>"
- page+="<p style='text-align:center'>"+today+"</p>"
- page+="<p style='text-align:center'><b>Today: UGX "+str(total)+"</b></p>"
- page+="<form id=hcf-sale-form method=POST>"
- page+="<input id=hcf-item name=item placeholder='Item name' required>"
- page+="<input id=hcf-qty name=qty type=number placeholder='Qty' required>"
- page+="<input id=hcf-price name=price type=number placeholder='Price UGX' required>"
- page+="<button>+ Add Sale</button></form>"
- page+="<h3>What You Sold Today</h3>"
- page+="<div class=wrap><table><tr><th>Time</th><th>Item</th><th>Qty</th><th>Total</th><th></th></tr>"
- page+=rows+"</table></div>"
- page+="<p style='text-align:center'><a href=/messages>Messages</a> | <a href=/logout>Logout</a></p></div>"
- page+="<script>"
- page+="document.getElementById('hcf-sale-form').addEventListener('submit',function(e){"
- page+="if(!navigator.onLine){"
- page+="e.preventDefault();"
- page+="let item=document.getElementById('hcf-item').value.trim();"
- page+="let qty=parseInt(document.getElementById('hcf-qty').value||1);"
- page+="let price=parseInt(document.getElementById('hcf-price').value||0);"
- page+="if(!item||!price){alert('Enter item and price');return}"
- page+="let now=new Date();"
- page+="let sale={shop:'SHOPNAME',item:item,qty:qty,price:price,date:now.toISOString().slice(0,10),time:now.toLocaleTimeString('en-GB',{hour:'2-digit',minute:'2-digit'}),client_id:'offline-'+Date.now()};"
- page+="let p=hcfGet();p.push(sale);hcfSet(p);alert('Saved OFFLINE');location.reload()}});"
- page+="</script>"
- page=page.replace("SHOPNAME",shop_name)
- page+=OFF+NOTIF+INSTALL_JS
- return page
-@app.route("/delete/<int:sale_id>")
-def delete_sale(sale_id):
- if "shop" not in session:
-  return redirect("/")
- q("DELETE FROM sales WHERE id=?",(sale_id,))
- if session["shop"]=="ADMIN":
-  return redirect("/admin")
- return redirect("/shop")
-@app.route("/logout")
-def logout():
- session.clear()
- return redirect("/")
-@app.route("/admin")
-def admin():
- if "shop" not in session:
-  return redirect("/shop")
- if session["shop"]!="ADMIN":
-  return redirect("/shop")
- today=kampala_now().strftime("%Y-%m-%d")
- sales=q("SELECT * FROM sales WHERE date=? ORDER BY id DESC",(today,))
- t1=0
- t2=0
- list1=""
- list2=""
- sum1={}
- sum2={}
- for s in sales:
-  qty=int(s["qty"] or 0)
-  price=int(s["price"] or 0)
-  amt=qty*price
-  shopname=str(s["shop"] or "")
-  itemname=str(s["item"] or "")
-  timetxt=str(s["time"] or "")
-  sid=s["id"]
-  row="<tr><td>"+timetxt+"</td>"
-  row+="<td>"+itemname+"</td>"
-  row+="<td>"+str(qty)+"</td>"
-  row+="<td>UGX "+str(amt)+"</td>"
-  row+="<td><a class=del href=/delete/"+str(sid)+">Delete</a></td></tr>"
-  if shopname=="Shop 1":
-   t1+=amt
-   list1+=row
-   sum1[itemname]=sum1.get(itemname,0)+qty
-  else:
-   t2+=amt
-   list2+=row
-   sum2[itemname]=sum2.get(itemname,0)+qty
- if list1=="":
-  list1="<tr><td colspan=5>No sales yet</td></tr>"
- if list2=="":
-  list2="<tr><td colspan=5>No sales yet</td></tr>"
- s1txt=""
- for k,v in sum1.items():
-  s1txt+=k+" x "+str(v)+"<br>"
- if s1txt=="":
-  s1txt="Nothing sold yet"
- s2txt=""
- for k,v in sum2.items():
-  s2txt+=k+" x "+str(v)+"<br>"
- if s2txt=="":
-  s2txt="Nothing sold yet"
- try:
-  ao=q("SELECT * FROM orders ORDER BY id DESC")
-  ot=0
-  op=0
-  ob=0
-  for o in ao:
-   ot+=int(o["total"] or 0)
-   op+=int(o["paid"] or 0)
-   ob+=int(o["balance"] or 0)
- except Exception:
-  ot=0
-  op=0
-  ob=0
- page=header("ADMIN")+topbar("ADMIN")+NET+bell_box("ADMIN")
- page+="<div class=card><h2>Admin - Boss Only</h2>"
- page+="<p style='text-align:center'>Today: "+today+"</p>"
- page+="<p style='text-align:center'><b>Shop 1: UGX "+str(t1)+"</b><br>"
- page+="<b>Shop 2: UGX "+str(t2)+"</b><br>"
- page+="<b>Grand: UGX "+str(t1+t2)+"</b></p>"
- page+="<div style='background:#FFF8E7;border:1px solid #f0e6c8;border-radius:12px;padding:12px;text-align:center'>"
- page+="<b>ORDERS</b><br>Made: UGX "+str(ot)+" | Paid: UGX "+str(op)
- page+=" | <b style='color:#d32f2f'>Balance: UGX "+str(ob)+"</b><br>"
- page+="<a href=/orders>Open Orders</a></div>"
- page+="<h3>SHOP 1 SOLD</h3><p>"+s1txt+"</p>"
- page+="<h3>SHOP 2 SOLD</h3><p>"+s2txt+"</p>"
- page+="<h3>SHOP 1 List</h3><div class=wrap><table>"+list1+"</table></div>"
- page+="<h3>SHOP 2 List</h3><div class=wrap><table>"+list2+"</table></div>"
- page+="<p style='text-align:center'><a href=/messages>Messages</a> | "
- page+="<a href=/records>Records</a> | <a href=/orders>Orders</a> | "
- page+="<a href=/send-report>Send Monthly Report</a> | <a href=/logout>Logout</a></p></div>"
- page+=OFF+NOTIF+INSTALL_JS
- return page
-@app.route("/records")
-def records():
- if "shop" not in session:
-  return redirect("/")
- if session["shop"]!="ADMIN":
-  return redirect("/shop")
- shop_filter=request.args.get("shop","ALL")
- one_month_ago=(kampala_now()-timedelta(days=30)).strftime("%Y-%m-%d")
- if shop_filter in ["Shop 1","Shop 2"]:
-  sales=q("SELECT * FROM sales WHERE shop=? AND date>=? ORDER BY date DESC, id DESC",(shop_filter,one_month_ago))
- else:
-  sales=q("SELECT * FROM sales WHERE date>=? ORDER BY date DESC, id DESC",(one_month_ago,))
- s1=q("SELECT * FROM sales WHERE shop='Shop 1' AND date>=? ORDER BY date DESC, id DESC",(one_month_ago,))
- s2=q("SELECT * FROM sales WHERE shop='Shop 2' AND date>=? ORDER BY date DESC, id DESC",(one_month_ago,))
- t1=0
- t2=0
- for s in s1:
-  t1+=int(s["qty"] or 0)*int(s["price"] or 0)
- for s in s2:
-  t2+=int(s["qty"] or 0)*int(s["price"] or 0)
- def mk(data):
-  r=""
-  for s in data:
-   amt=int(s["qty"] or 0)*int(s["price"] or 0)
-   r+="<tr><td>"+str(s["date"])+"</td>"
-   r+="<td>"+str(s["time"])+"</td>"
-   r+="<td>"+str(s["shop"])+"</td>"
-   r+="<td>"+str(s["item"])+"</td>"
-   r+="<td>"+str(s["qty"])+"</td>"
-   r+="<td>UGX "+str(amt)+"</td></tr>"
-  if r=="":
-   r="<tr><td colspan=6>No records</td></tr>"
-  return r
- page=header("RECORDS")+topbar("ADMIN")+NET+bell_box("ADMIN")
- page+="<div class=card><h2>Records - ADMIN ONLY - Last 1 Month</h2>"
- page+="<p style='text-align:center'><b>Shop 1: UGX "+str(t1)+"</b> | "
- page+="<b>Shop 2: UGX "+str(t2)+"</b> | <b>Grand: UGX "+str(t1+t2)+"</b></p>"
- page+="<p style='text-align:center'><a href=/records?shop=ALL>ALL</a> | "
- page+="<a href=/records?shop=Shop%201>SHOP 1 ONLY</a> | "
- page+="<a href=/records?shop=Shop%202>SHOP 2 ONLY</a></p>"
- if shop_filter in ["Shop 1","Shop 2"]:
-  page+="<h3>"+shop_filter.upper()+" - FULL 1 MONTH</h3>"
-  page+="<div class=wrap><table><tr><th>Date</th><th>Time</th><th>Shop</th><th>Item</th><th>Qty</th><th>Total</th></tr>"
-  page+=mk(sales)+"</table></div>"
- else:
-  page+="<h3>SHOP 1 - FULL 1 MONTH - UGX "+str(t1)+"</h3>"
-  page+="<div class=wrap><table><tr><th>Date</th><th>Time</th><th>Shop</th><th>Item</th><th>Qty</th><th>Total</th></tr>"
-  page+=mk(s1)+"</table></div>"
-  page+="<h3>SHOP 2 - FULL 1 MONTH - UGX "+str(t2)+"</h3>"
-  page+="<div class=wrap><table><tr><th>Date</th><th>Time</th><th>Shop</th><th>Item</th><th>Qty</th><th>Total</th></tr>"
-  page+=mk(s2)+"</table></div>"
- page+="<p style='text-align:center'><a href=/admin>Back</a> | <a href=/orders>Orders</a> | "
- page+="<a href=/send-report>Send Monthly Report</a></p></div>"
- page+=OFF+NOTIF+INSTALL_JS
- return page
-@app.route("/orders",methods=["GET","POST"])
-def orders():
- if "shop" not in session:
-  return redirect("/")
- if session["shop"]!="ADMIN":
-  return redirect("/shop")
- if request.method=="POST":
-  customer=request.form.get("customer","").strip()
-  item=request.form.get("item","").strip()
-  qty=int(request.form.get("qty",1) or 1)
-  price=int(request.form.get("price",0) or 0)
-  paid=int(request.form.get("paid",0) or 0)
-  shop=request.form.get("shop","Shop 1")
-  total=qty*price
-  balance=total-paid
-  if balance<=0:
-   status="PAID"
-   balance=0
-  elif paid>0:
-   status="PARTIAL"
-  else:
-   status="NOT PAID"
-  now=kampala_now()
-  q("INSERT INTO orders (customer,item,qty,price,total,paid,balance,status,shop,date,time) VALUES (?,?,?,?,?,?,?,?,?,?,?)",(customer,item,qty,price,total,paid,balance,status,shop,now.strftime("%Y-%m-%d"),now.strftime("%H:%M")))
-  return redirect("/orders")
- ao=q("SELECT * FROM orders ORDER BY id DESC")
- to=0
- tp=0
- tb=0
- rows=""
- for o in ao:
-  to+=int(o["total"] or 0)
-  tp+=int(o["paid"] or 0)
-  tb+=int(o["balance"] or 0)
-  rows+="<tr><td>"+str(o["date"])+"</td>"
-  rows+="<td><a href=/customer/"+str(o["customer"])+">"+str(o["customer"])+"</a><br>"+str(o["shop"])+"</td>"
-  rows+="<td>"+str(o["item"])+"<br>"+str(o["qty"])+" x "+str(o["price"])+"</td>"
-  rows+="<td>UGX "+str(o["total"])+"</td>"
-  rows+="<td>UGX "+str(o["paid"])+"</td>"
-  rows+="<td><b>UGX "+str(o["balance"])+"</b></td>"
-  rows+="<td>"+str(o["status"])+"</td>"
-  rows+="<td><a href=/order-pay/"+str(o["id"])+">Add Payment</a><br>"
-  rows+="<a class=del href=/order-delete/"+str(o["id"])+">Delete</a></td></tr>"
- if rows=="":
-  rows="<tr><td colspan=8>No orders yet</td></tr>"
- page=header("ORDERS")+topbar("ADMIN")+NET+bell_box("ADMIN")
- page+="<div class=card><h2>ORDERS - ADMIN ONLY</h2>"
- page+="<p style='text-align:center'><b>Made: UGX "+str(to)+"</b><br>"
- page+="<b>Paid: UGX "+str(tp)+"</b><br>"
- page+="<b style='color:#d32f2f'>Balance: UGX "+str(tb)+"</b></p>"
- page+="<h3>Add New Order</h3><form method=POST>"
- page+="<input name=customer placeholder='Customer' required>"
- page+="<input name=item placeholder='Item' required>"
- page+="<input name=qty type=number placeholder='Qty' required>"
- page+="<input name=price type=number placeholder='Price per pc' required>"
- page+="<input name=paid type=number placeholder='Paid now (0 if not paid)' value='0'>"
- page+="<select name=shop><option>Shop 1</option><option>Shop 2</option></select>"
- page+="<button>+ Save Order</button></form>"
- page+="<h3>All Orders</h3><div class=wrap><table><tr><th>Date</th><th>Customer</th><th>Item</th><th>Total</th><th>Paid</th><th>Balance</th><th>Status</th><th></th></tr>"
- page+=rows+"</table></div><p style='text-align:center'><a href=/admin>Back</a></p></div>"
- page+=OFF+NOTIF+INSTALL_JS
- return page
-@app.route("/customer/<name>")
-def customer_view(name):
- if "shop" not in session:
-  return redirect("/shop")
- if session["shop"]!="ADMIN":
-  return redirect("/shop")
- co=q("SELECT * FROM orders WHERE customer=? ORDER BY id DESC",(name,))
- total=0
- paid=0
- balance=0
- rows=""
- ct="HEAVEN CLASS FASHIONS - "+name+"\n"
- for o in co:
-  total+=int(o["total"] or 0)
-  paid+=int(o["paid"] or 0)
-  balance+=int(o["balance"] or 0)
-  rows+="<tr><td>"+str(o["date"])+"</td>"
-  rows+="<td>"+str(o["item"])+"<br>"+str(o["qty"])+" x "+str(o["price"])+"</td>"
-  rows+="<td>UGX "+str(o["total"])+"</td>"
-  rows+="<td>UGX "+str(o["paid"])+"</td>"
-  rows+="<td><b>UGX "+str(o["balance"])+"</b></td>"
-  rows+="<td>"+str(o["status"])+"</td></tr>"
-  ct+=str(o["date"])+" - "+str(o["item"])+" - "+str(o["qty"])+" x "+str(o["price"])
-  ct+=" = "+str(o["total"])+" | Paid "+str(o["paid"])+" | Bal "+str(o["balance"])+"\n"
- ct+="Total: "+str(total)+" | Paid: "+str(paid)+" | Balance: "+str(balance)+"\n"
- ct+="---\nThank you, Heaven Class Fashions"
- if rows=="":
-  rows="<tr><td colspan=6>No orders</td></tr>"
- page=header(name)+topbar("ADMIN")+NET
- page+="<div class=card><h2>"+name+"</h2>"
- page+="<p style='text-align:center'><b>Total: UGX "+str(total)+"</b><br>"
- page+="<b>Paid: UGX "+str(paid)+"</b><br>"
- page+="<b style='color:#d32f2f;font-size:18px'>TOTAL BALANCE: UGX "+str(balance)+"</b></p>"
- page+="<h3>Copy To WhatsApp</h3>"
- page+="<textarea id='hcf-copy' style='width:100%;height:140px;padding:12px'>"+ct+"</textarea>"
- page+="<button onclick=\"let t=document.getElementById('hcf-copy');t.select();document.execCommand('copy');alert('Copied - Paste in WhatsApp')\" style='background:#1ABC9C'>Copy All</button>"
- page+="<h3>All Orders For This Customer</h3>"
- page+="<div class=wrap><table><tr><th>Date</th><th>Item</th><th>Total</th><th>Paid</th><th>Balance</th><th>Status</th></tr>"
- page+=rows+"</table></div>"
- page+="<h3>Add New Order For "+name+"</h3>"
- page+="<form method=POST action=/orders>"
- page+="<input type=hidden name=customer value='"+name+"'>"
- page+="<input name=item placeholder='Item' required>"
- page+="<input name=qty type=number placeholder='Qty' required>"
- page+="<input name=price type=number placeholder='Price' required>"
- page+="<input name=paid type=number placeholder='Paid now' value='0'>"
- page+="<select name=shop><option>Shop 1</option><option>Shop 2</option></select>"
- page+="<button>+ Add New Order - Balance Adds Automatically</button></form>"
- page+="<p style='text-align:center'>Old Balance UGX "+str(balance)+" + new = new total automatically.</p>"
- page+="<p style='text-align:center'><a href=/orders>Back</a></p></div>"
- page+=OFF+NOTIF+INSTALL_JS
- return page
-@app.route("/order-pay/<int:oid>",methods=["GET","POST"])
-def order_pay(oid):
- if "shop" not in session:
-  return redirect("/shop")
- if session["shop"]!="ADMIN":
-  return redirect("/shop")
- o=q("SELECT * FROM orders WHERE id=?",(oid,))
- if not o:
-  return redirect("/orders")
- o=o[0]
- if request.method=="POST":
-  add=int(request.form.get("add_paid",0) or 0)
-  np=int(o["paid"] or 0)+add
-  nb=int(o["total"] or 0)-np
-  if nb<=0:
-   nb=0
-   st="PAID"
-  else:
-   st="PARTIAL"
-  q("UPDATE orders SET paid=?,balance=?,status=? WHERE id=?",(np,nb,st,oid))
-  return redirect("/orders")
- page=header("ADD PAYMENT")
- page+="<div class=card><h2>Add Payment</h2>"
- page+="<p style='text-align:center'><b>"+str(o["customer"])+"</b> - "+str(o["item"])
- page+="<br>Total: UGX "+str(o["total"])+" | Paid: UGX "+str(o["paid"])
- page+=" | Balance: UGX "+str(o["balance"])+"</p>"
- page+="<form method=POST><input name=add_paid type=number placeholder='Amount paying now' required>"
- page+="<button>Save Payment</button></form>"
- page+="<p style='text-align:center'><a href=/orders>Back</a></p></div>"
- return page
-@app.route("/order-delete/<int:oid>")
-def order_delete(oid):
- if "shop" not in session:
-  return redirect("/shop")
- if session["shop"]!="ADMIN":
-  return redirect("/shop")
- q("DELETE FROM orders WHERE id=?",(oid,))
- return redirect("/orders")
+  qty=int(request.form.get("qty
 @app.route("/messages",methods=["GET","POST"])
 def messages():
  if "shop" not in session:
@@ -689,28 +337,4 @@ def messages():
  page+="<script>"
  page+="let rec=null;let chunks=[];let isRec=false;"
  page+="document.getElementById('micBtn').addEventListener('click',async function(){"
- page+="if(!isRec){try{let stream=await navigator.mediaDevices.getUserMedia({audio:true});rec=new MediaRecorder(stream);chunks=[];rec.ondataavailable=e=>chunks.push(e.data);rec.onstop=async()=>{let blob=new Blob(chunks,{type:'audio/webm'});let r=new FileReader();r.onload=()=>{document.getElementById('audio_data').value=r.result;document.getElementById('hcf-prev').style.display='block';document.getElementById('hcf-prev-txt').innerText='Voice ready - press SEND';};r.readAsDataURL(blob);};rec.start();isRec=true;this.innerText='STOP';}catch(e){alert('Allow mic');}}"
- page+="else{rec.stop();isRec=false;this.innerText='MIC';}});"
- page+="</script>"
- page+="<hr>"+html
- if me=="ADMIN":
-  back="/admin"
- else:
-  back="/shop"
- page+="<p><a href="+back+">Back</a> | <a href=/logout>Logout</a></p></div>"
- page+="<script>setTimeout(function(){location.reload()},30000)</script>"
- page+=OFF+NOTIF+INSTALL_JS
- return page
-@app.route("/delete-photo/<int:photo_id>")
-def delete_photo(photo_id):
- if "shop" not in session:
-  return redirect("/")
- q("DELETE FROM photos WHERE id=?",(photo_id,))
- if session["shop"]=="ADMIN":
-  return redirect("/admin")
- return redirect("/shop")
-with app.app_context():
- init_db()
-if __name__=="__main__":
- port=int(os.environ.get("PORT",5000))
- app.run(host="0.0.0.0",port=port)
+ page+="if(!isRec){try{let stream=await navigator
