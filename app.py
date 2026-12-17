@@ -89,7 +89,6 @@ OFF+="function hcfSet(a){localStorage.setItem('hcf_pending',JSON.stringify(a))}"
 OFF+="function hcfBar(){let el=document.getElementById('hcf-net');if(!el)return;let p=hcfGet();if(!navigator.onLine){el.innerHTML='OFFLINE Saved ('+p.length+')';el.style.background='#f8d7da'}else if(p.length>0){el.innerHTML='Syncing '+p.length;el.style.background='#fff3cd'}else{el.innerHTML='ONLINE';el.style.background='#d4edda'}}"
 OFF+="async function hcfSync(){let p=hcfGet();if(p.length==0){hcfBar();return}if(!navigator.onLine)return;try{let r=await fetch('/api/sync',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({sales:p})});let j=await r.json();if(j.ok){hcfSet([]);hcfBar();setTimeout(()=>location.reload(),800)}}catch(e){}}"
 OFF+="window.addEventListener('online',()=>{hcfBar();hcfSync()});window.addEventListener('offline',hcfBar);setInterval(hcfSync,15000);document.addEventListener('DOMContentLoaded',()=>{hcfBar();hcfSync()});"
-OFF+="if('serviceWorker' in navigator){navigator.serviceWorker.register('/sw.js')}"
 OFF+="</script>"
 NOTIF="<script>"
 NOTIF+="if('Notification' in window && Notification.permission=='default'){Notification.requestPermission()}"
@@ -144,7 +143,7 @@ def icon_svg():
 def sw_js():
  js="self.addEventListener('install',e=>{self.skipWaiting()});"
  js+="self.addEventListener('activate',e=>{self.clients.claim()});"
- js+="self.addEventListener('fetch',e=>{e.respondWith(fetch(e.request).catch(()=>new Response('Offline - data saved on phone')))});"
+ js+="self.addEventListener('fetch',e=>{});"
  return Response(js,mimetype="application/javascript")
 @app.route("/manifest.json")
 def manifest():
@@ -643,16 +642,6 @@ def messages():
    recv="ADMIN"
   if msg!="":
    q("INSERT INTO messages (sender,receiver,message,date,time) VALUES (?,?,?,?,?)",(me,recv,msg,d,tm))
-  f=request.files.get("photo")
-  if f and f.filename!="":
-   data=f.read()
-   if len(data)<=5000000:
-    b64=base64.b64encode(data).decode()
-    mime=f.mimetype or "image/jpeg"
-    img="data:"+mime+";base64,"+b64
-    cap=msg if msg!="" else "Photo"
-    q("INSERT INTO photos (shop,caption,image,date,time) VALUES (?,?,?,?,?)",(me,cap,img,d,tm))
-    q("INSERT INTO messages (sender,receiver,message,date,time) VALUES (?,?,?,?,?)",(me,recv,"PHOTO:"+img,d,tm))
   aud=request.form.get("audio_data","")
   if aud!="":
    q("INSERT INTO messages (sender,receiver,message,date,time) VALUES (?,?,?,?,?)",(me,recv,"VOICE:"+aud,d,tm))
@@ -667,12 +656,10 @@ def messages():
   d0=str(m["date"])
   t0=str(m["time"])
   txt=str(m["message"])
-  h="<div class='msg'><b>"+s0+"</b>"
+  h="<div class='msg' style='background:#f7f7f7;padding:12px;border-radius:12px;margin:10px 0'><b>"+s0+"</b>"
   h+="<br><small>"+d0+" "+t0+"</small><br>"
   if txt.startswith("VOICE:"):
    h+="<audio controls src='"+txt[6:]+"' style='width:100%'></audio></div>"
-  elif txt.startswith("PHOTO:"):
-   h+="<img src=\""+txt[6:]+"\" style='width:100%;border-radius:10px'></div>"
   else:
    h+=txt+"</div>"
   return h
@@ -689,12 +676,8 @@ def messages():
   html="<p>No messages yet</p>"
  page=header("MESSAGES")+topbar(me)+NET+bell_box(me)
  page+="<div class=card><h2>Messages</h2>"
- page+="<form id=hcf-msg-form method=POST enctype=multipart/form-data style='display:flex;align-items:center;gap:8px;background:white;padding:8px;border-radius:30px'>"
- page+="<input type=file id=cam1 name=photo accept='image/*' capture='environment' style='display:none'>"
- page+="<label for=cam1 style='font-size:26px'>CAM</label>"
- page+="<input type=file id=gal1 name=photo accept='image/*' style='display:none'>"
- page+="<label for=gal1 style='font-size:26px'>GAL</label>"
- page+="<button type=button id=micBtn style='width:44px;background:white;color:#0f1663;font-size:18px'>MIC</button>"
+ page+="<form id=hcf-msg-form method=POST style='display:flex;align-items:center;gap:8px;background:white;padding:8px;border-radius:30px'>"
+ page+="<button type=button id=micBtn style='width:44px;background:white;color:#0f1663;font-size:18px;border:1px solid #ddd'>MIC</button>"
  page+="<input type=hidden id=audio_data name=audio_data value=''>"
  if me=="ADMIN":
   page+="<select name=receiver style='width:90px'><option value='ALL'>ALL</option><option value='Shop 1'>Shop 1</option><option value='Shop 2'>Shop 2</option></select>"
@@ -702,11 +685,8 @@ def messages():
  page+="<button style='width:48px;background:#0f1663;border-radius:50%;font-size:16px'>SEND</button>"
  page+="</form>"
  page+="<div id='hcf-prev' style='display:none;text-align:center'>"
- page+="<img id='hcf-prev-img' style='width:100%;border-radius:12px'>"
- page+="<p id='hcf-prev-txt'>Photo ready - press SEND</p></div>"
+ page+="<p id='hcf-prev-txt'>Voice ready - press SEND</p></div>"
  page+="<script>"
- page+="function hcfPrev(id){document.getElementById(id).addEventListener('change',function(e){let f=e.target.files[0];if(!f)return;document.getElementById('hcf-prev-img').src=URL.createObjectURL(f);document.getElementById('hcf-prev').style.display='block';});}"
- page+="hcfPrev('cam1');hcfPrev('gal1');"
  page+="let rec=null;let chunks=[];let isRec=false;"
  page+="document.getElementById('micBtn').addEventListener('click',async function(){"
  page+="if(!isRec){try{let stream=await navigator.mediaDevices.getUserMedia({audio:true});rec=new MediaRecorder(stream);chunks=[];rec.ondataavailable=e=>chunks.push(e.data);rec.onstop=async()=>{let blob=new Blob(chunks,{type:'audio/webm'});let r=new FileReader();r.onload=()=>{document.getElementById('audio_data').value=r.result;document.getElementById('hcf-prev').style.display='block';document.getElementById('hcf-prev-txt').innerText='Voice ready - press SEND';};r.readAsDataURL(blob);};rec.start();isRec=true;this.innerText='STOP';}catch(e){alert('Allow mic');}}"
