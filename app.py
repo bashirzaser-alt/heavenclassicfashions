@@ -71,15 +71,16 @@ def header(t):
  s+="<link rel='apple-touch-icon' href='/icon.svg'>"
  s+="<meta name='theme-color' content='#0f1663'>"
  s+="<style>"
- s+="body{background:#0f1663;font-family:Arial;margin:0;padding:0}"
- s+=".card{background:white;padding:22px;color:#222}"
+ s+="body{background:#0f1663;font-family:Arial;margin:0;padding:0;overflow-x:hidden}"
+ s+=".card{background:white;padding:14px;color:#222;overflow:hidden}"
  s+="h2,h3{text-align:center;color:#0f1663}"
  s+="input,select{width:100%;padding:14px;margin:7px 0;border:2px solid #e0e0e0;border-radius:13px;font-size:16px}"
  s+="button{width:100%;padding:15px;background:#0f1663;color:white;border:none;border-radius:13px;font-size:17px;font-weight:bold}"
- s+="table{width:100%;border-collapse:collapse;font-size:15px}"
- s+="th,td{padding:10px;border-bottom:1px solid #eee;text-align:left}"
+ s+="table{width:100%;border-collapse:collapse;font-size:13px;min-width:600px}"
+ s+="th,td{padding:6px;border-bottom:1px solid #eee;text-align:left}"
  s+="a{color:#0f1663;font-weight:bold;text-decoration:none}"
  s+=".del{color:#d32f2f;background:#ffebeb;border:1px solid #ffcaca;padding:7px 14px;border-radius:9px;display:inline-block;font-size:14px;font-weight:bold}"
+ s+=".wrap{overflow-x:auto;width:100%}"
  s+="*{box-sizing:border-box}</style></head><body>"+LOGO
  return s
 OFF="<script>"
@@ -308,8 +309,8 @@ def shop():
  page+="<input id=hcf-price name=price type=number placeholder='Price UGX' required>"
  page+="<button>+ Add Sale</button></form>"
  page+="<h3>What You Sold Today</h3>"
- page+="<table><tr><th>Time</th><th>Item</th><th>Qty</th><th>Total</th><th></th></tr>"
- page+=rows+"</table>"
+ page+="<div class=wrap><table><tr><th>Time</th><th>Item</th><th>Qty</th><th>Total</th><th></th></tr>"
+ page+=rows+"</table></div>"
  page+="<p style='text-align:center'><a href=/messages>Messages</a> | <a href=/logout>Logout</a></p></div>"
  page+="<script>"
  page+="document.getElementById('hcf-sale-form').addEventListener('submit',function(e){"
@@ -412,8 +413,8 @@ def admin():
  page+="<a href=/orders>Open Orders</a></div>"
  page+="<h3>SHOP 1 SOLD</h3><p>"+s1txt+"</p>"
  page+="<h3>SHOP 2 SOLD</h3><p>"+s2txt+"</p>"
- page+="<h3>SHOP 1 List</h3><table>"+list1+"</table>"
- page+="<h3>SHOP 2 List</h3><table>"+list2+"</table>"
+ page+="<h3>SHOP 1 List</h3><div class=wrap><table>"+list1+"</table></div>"
+ page+="<h3>SHOP 2 List</h3><div class=wrap><table>"+list2+"</table></div>"
  page+="<p style='text-align:center'><a href=/messages>Messages</a> | "
  page+="<a href=/records>Records</a> | <a href=/orders>Orders</a> | "
  page+="<a href=/send-report>Send Monthly Report</a> | <a href=/logout>Logout</a></p></div>"
@@ -461,15 +462,15 @@ def records():
  page+="<a href=/records?shop=Shop%202>SHOP 2 ONLY</a></p>"
  if shop_filter in ["Shop 1","Shop 2"]:
   page+="<h3>"+shop_filter.upper()+" - FULL 1 MONTH</h3>"
-  page+="<table><tr><th>Date</th><th>Time</th><th>Shop</th><th>Item</th><th>Qty</th><th>Total</th></tr>"
-  page+=mk(sales)+"</table>"
+  page+="<div class=wrap><table><tr><th>Date</th><th>Time</th><th>Shop</th><th>Item</th><th>Qty</th><th>Total</th></tr>"
+  page+=mk(sales)+"</table></div>"
  else:
   page+="<h3>SHOP 1 - FULL 1 MONTH - UGX "+str(t1)+"</h3>"
-  page+="<table><tr><th>Date</th><th>Time</th><th>Shop</th><th>Item</th><th>Qty</th><th>Total</th></tr>"
-  page+=mk(s1)+"</table>"
+  page+="<div class=wrap><table><tr><th>Date</th><th>Time</th><th>Shop</th><th>Item</th><th>Qty</th><th>Total</th></tr>"
+  page+=mk(s1)+"</table></div>"
   page+="<h3>SHOP 2 - FULL 1 MONTH - UGX "+str(t2)+"</h3>"
-  page+="<table><tr><th>Date</th><th>Time</th><th>Shop</th><th>Item</th><th>Qty</th><th>Total</th></tr>"
-  page+=mk(s2)+"</table>"
+  page+="<div class=wrap><table><tr><th>Date</th><th>Time</th><th>Shop</th><th>Item</th><th>Qty</th><th>Total</th></tr>"
+  page+=mk(s2)+"</table></div>"
  page+="<p style='text-align:center'><a href=/admin>Back</a> | <a href=/orders>Orders</a> | "
  page+="<a href=/send-report>Send Monthly Report</a></p></div>"
  page+=OFF+NOTIF+INSTALL_JS
@@ -532,8 +533,8 @@ def orders():
  page+="<input name=paid type=number placeholder='Paid now (0 if not paid)' value='0'>"
  page+="<select name=shop><option>Shop 1</option><option>Shop 2</option></select>"
  page+="<button>+ Save Order</button></form>"
- page+="<h3>All Orders</h3><table><tr><th>Date</th><th>Customer</th><th>Item</th><th>Total</th><th>Paid</th><th>Balance</th><th>Status</th><th></th></tr>"
- page+=rows+"</table><p style='text-align:center'><a href=/admin>Back</a></p></div>"
+ page+="<h3>All Orders</h3><div class=wrap><table><tr><th>Date</th><th>Customer</th><th>Item</th><th>Total</th><th>Paid</th><th>Balance</th><th>Status</th><th></th></tr>"
+ page+=rows+"</table></div><p style='text-align:center'><a href=/admin>Back</a></p></div>"
  page+=OFF+NOTIF+INSTALL_JS
  return page
 @app.route("/customer/<name>")
@@ -573,8 +574,8 @@ def customer_view(name):
  page+="<textarea id='hcf-copy' style='width:100%;height:140px;padding:12px'>"+ct+"</textarea>"
  page+="<button onclick=\"let t=document.getElementById('hcf-copy');t.select();document.execCommand('copy');alert('Copied - Paste in WhatsApp')\" style='background:#1ABC9C'>Copy All</button>"
  page+="<h3>All Orders For This Customer</h3>"
- page+="<table><tr><th>Date</th><th>Item</th><th>Total</th><th>Paid</th><th>Balance</th><th>Status</th></tr>"
- page+=rows+"</table>"
+ page+="<div class=wrap><table><tr><th>Date</th><th>Item</th><th>Total</th><th>Paid</th><th>Balance</th><th>Status</th></tr>"
+ page+=rows+"</table></div>"
  page+="<h3>Add New Order For "+name+"</h3>"
  page+="<form method=POST action=/orders>"
  page+="<input type=hidden name=customer value='"+name+"'>"
@@ -658,10 +659,8 @@ def messages():
   return redirect("/messages")
  if me=="ADMIN":
   all_msgs=q("SELECT * FROM messages ORDER BY id DESC")
-  all_photos=q("SELECT * FROM photos ORDER BY id DESC")
  else:
   all_msgs=q("SELECT * FROM messages WHERE sender=? OR receiver=? OR receiver='ALL' ORDER BY id DESC",(me,me))
-  all_photos=q("SELECT * FROM photos WHERE shop=? ORDER BY id DESC",(me,))
  html=""
  def show_msg(m):
   s0=str(m["sender"])
