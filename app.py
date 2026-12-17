@@ -8,6 +8,10 @@ from psycopg2.extras import RealDictCursor
 app=Flask(__name__)
 app.secret_key="heaven-classic-secret-2026"
 PINS={"1234":"Shop 1","5678":"Shop 2","9999":"ADMIN"}
+@app.errorhandler(Exception)
+def show_error(e):
+ import traceback
+ return "<pre>"+traceback.format_exc()+"</pre>",500
 def kampala_now():
  return datetime.now(timezone.utc)+timedelta(hours=3)
 def get_conn():
@@ -148,8 +152,7 @@ def header(title):
  h+="<link rel='icon' href='/icon.svg'>"
  h+="<link rel='apple-touch-icon' href='/icon.svg'>"
  h+="<meta name='theme-color' content='#07113d'>"
- h+="<meta name='mobile-web-app-capable' "
- h+="content='yes'>"
+ h+="<meta name='mobile-web-app-capable' content='yes'>"
  h+="<meta name='apple-mobile-web-app-capable' "
  h+="content='yes'>"
  h+="<style>*{box-sizing:border-box}"
@@ -161,11 +164,10 @@ def header(title):
  h+="url('https://images.unsplash.com/"
  h+="photo-1441986300917-64674bd600d8"
  h+="?w=1600&q=80&auto=format&fit=crop');"
- h+="background-size:cover;"
- h+="background-position:center;"
+ h+="background-size:cover;background-position:center;"
  h+="background-attachment:fixed}"
- h+="body:before{content:'';position:fixed;"
- h+="inset:0;pointer-events:none;background:"
+ h+="body:before{content:'';position:fixed;inset:0;"
+ h+="pointer-events:none;background:"
  h+="radial-gradient(circle at 12% 8%,"
  h+="rgba(255,215,0,.5),transparent 30%),"
  h+="radial-gradient(circle at 90% 15%,"
@@ -408,7 +410,8 @@ def login():
   page+="Wrong PIN</p>"
   page+="<form method=POST>"
   page+="<input name=pin type=password "
-  page+="inputmode=numeric placeholder='Enter PIN' required>"
+  page+="inputmode=numeric "
+  page+="placeholder='Enter PIN' required>"
   page+="<button>Enter</button></form></div>"
   page+=INSTALL_JS
   page+=OFF
@@ -421,12 +424,13 @@ def login():
  page+="<div class=card>"+BIG_LOGO
  page+="<form method=POST>"
  page+="<input name=pin type=password "
- page+="inputmode=numeric placeholder='Enter PIN' required>"
+ page+="inputmode=numeric "
+ page+="placeholder='Enter PIN' required>"
  page+="<button>Enter</button></form></div>"
  page+=INSTALL_JS
  page+=NOTIF
  page+=OFF
- return 
+ return page
 def monthly_text(mstr,mname):
  sql="SELECT * FROM sales WHERE date LIKE %s "
  sql+="ORDER BY date,id"
@@ -489,13 +493,11 @@ def email_report_route():
   d=now.replace(day=1)-timedelta(days=1)
  else:
   d=now
- result=email_report(
-  d.strftime("%Y-%m"),d.strftime("%B %Y"))
+ result=email_report(d.strftime("%Y-%m"),d.strftime("%B %Y"))
  page=header("EMAIL REPORT")+topbar("ADMIN")+NET
  page+="<div class=card>"+BIG_LOGO
  page+="<h2>Monthly Report Email</h2>"
- page+="<p style='text-align:center'><b>"
- page+=result+"</b></p>"
+ page+="<p style='text-align:center'><b>"+result+"</b></p>"
  page+="<p style='text-align:center'>"
  page+="<a href=/admin>Back Home</a></p></div>"
  page+=INSTALL_JS
@@ -516,8 +518,7 @@ def bell_box(me):
  if me=="ADMIN":
   sql="SELECT * FROM messages WHERE sender!='ADMIN' "
   sql+="AND id NOT IN (SELECT msg_id FROM reads "
-  sql+="WHERE reader='ADMIN') "
-  sql+="ORDER BY id DESC LIMIT 1"
+  sql+="WHERE reader='ADMIN') ORDER BY id DESC LIMIT 1"
   msgs=q(sql)
  else:
   sql="SELECT * FROM messages WHERE sender='ADMIN' "
@@ -528,8 +529,7 @@ def bell_box(me):
  if not msgs:
   h="<div style='text-align:center;"
   h+="background:rgba(255,255,255,.9);padding:10px;"
-  h+="border-radius:14px;margin:10px 0'>"
-  h+="No new messages</div>"
+  h+="border-radius:14px;margin:10px 0'>No new messages</div>"
   return h
  txt=str(val(msgs[0],'message'))[:80]
  if txt.startswith("VOICE:"):
@@ -607,17 +607,12 @@ def shop():
  page+="document.getElementById('hcf-sale-form')"
  page+=".addEventListener('submit',function(e){"
  page+="if(!navigator.onLine){e.preventDefault();"
- page+="let item=document.getElementById('hcf-item')"
- page+=".value.trim();"
- page+="let qty=parseInt(document.getElementById"
- page+="('hcf-qty').value||1);"
- page+="let price=parseInt(document.getElementById"
- page+="('hcf-price').value||0);"
- page+="if(!item||!price){"
- page+="alert('Enter item and price');return}"
+ page+="let item=document.getElementById('hcf-item').value.trim();"
+ page+="let qty=parseInt(document.getElementById('hcf-qty').value||1);"
+ page+="let price=parseInt(document.getElementById('hcf-price').value||0);"
+ page+="if(!item||!price){alert('Enter item and price');return}"
  page+="let now=new Date();"
- page+="let sale={shop:'SHOPNAME',item:item,qty:qty,"
- page+="price:price,"
+ page+="let sale={shop:'SHOPNAME',item:item,qty:qty,price:price,"
  page+="date:now.toISOString().slice(0,10),"
  page+="time:now.toLocaleTimeString('en-GB',"
  page+="{hour:'2-digit',minute:'2-digit'}),"
@@ -651,18 +646,13 @@ def shop_list_html(title,rows_list,div_id):
  rest="".join(rows_list[5:])
  h="<h3>"+title+"</h3><div class=wrap><table>"
  h+="<tr><th>Time</th><th>Item</th><th>Qty</th>"
- h+="<th>Total</th><th></th></tr>"
- h+=first+"</table></div>"
+ h+="<th>Total</th><th></th></tr>"+first+"</table></div>"
  if rest:
   h+="<div id='"+div_id+"' style='display:none'>"
-  h+="<div class=wrap><table>"+rest
-  h+="</table></div></div>"
-  h+="<button onclick=\"let e="
-  h+="document.getElementById('"+div_id+"');"
-  h+="if(e.style.display=='none')"
-  h+="{e.style.display='block';"
-  h+="this.innerText='Show Less'}"
-  h+="else{e.style.display='none';"
+  h+="<div class=wrap><table>"+rest+"</table></div></div>"
+  h+="<button onclick=\"let e=document.getElementById('"+div_id+"');"
+  h+="if(e.style.display=='none'){e.style.display='block';"
+  h+="this.innerText='Show Less'}else{e.style.display='none';"
   h+="this.innerText='Show More'}\" "
   h+="style='"+SMALL_BTN+"'>Show More</button>"
  return h
@@ -675,8 +665,7 @@ def admin():
  except:
   pass
  today=kampala_now().strftime("%Y-%m-%d")
- sql="SELECT * FROM sales WHERE date=%s "
- sql+="ORDER BY id DESC"
+ sql="SELECT * FROM sales WHERE date=%s ORDER BY id DESC"
  sales=q(sql,(today,))
  t1=t2=0
  rows1=[]
@@ -705,40 +694,27 @@ def admin():
  page=header("ADMIN")+topbar("ADMIN")
  page+=nav_bar()+NET+bell_box("ADMIN")
  page+="<div class=card>"+BIG_LOGO
- page+="<p style='text-align:center'>Today: "
- page+=today+"</p>"
- page+="<div style='background:linear-gradient"
- page+="(135deg,#07113d,#2a0a4a);color:white;"
- page+="border-radius:20px;padding:16px;"
- page+="text-align:center;"
+ page+="<p style='text-align:center'>Today: "+today+"</p>"
+ page+="<div style='background:linear-gradient(135deg,#07113d,#2a0a4a);"
+ page+="color:white;border-radius:20px;padding:16px;text-align:center;"
  page+="box-shadow:0 15px 30px rgba(0,0,0,.3)'>"
- page+="Shop 1: <b style='color:#FFD700'>UGX "
- page+=str(t1)+"</b><br>"
- page+="Shop 2: <b style='color:#FFD700'>UGX "
- page+=str(t2)+"</b><br>"
+ page+="Shop 1: <b style='color:#FFD700'>UGX "+str(t1)+"</b><br>"
+ page+="Shop 2: <b style='color:#FFD700'>UGX "+str(t2)+"</b><br>"
  page+="<span style='font-size:20px'>Grand: "
- page+="<b style='color:#FFD700'>UGX "
- page+=str(t1+t2)+"</b></span></div>"
+ page+="<b style='color:#FFD700'>UGX "+str(t1+t2)+"</b></span></div>"
  page+=shop_list_html("SHOP 1 List",rows1,"more1")
  page+=shop_list_html("SHOP 2 List",rows2,"more2")
- page+="<div style='background:linear-gradient"
- page+="(135deg,#FFF8E7,#FFEFC2);border-radius:20px;"
- page+="padding:16px;text-align:center;margin:16px 0'>"
+ page+="<div style='background:linear-gradient(135deg,#FFF8E7,#FFEFC2);"
+ page+="border-radius:20px;padding:16px;text-align:center;margin:16px 0'>"
  page+="<b>ORDERS</b><br>Made: UGX "+str(ot)
  page+=" | Paid: UGX "+str(op)
- page+=" | <b style='color:#d32f2f'>Balance: UGX "
- page+=str(ob)+"</b>"
- page+="<a href=/orders style='"+GOLD_BTN+"'>"
- page+="Open Orders</a></div>"
- page+="<div style='background:linear-gradient"
- page+="(135deg,#e8fff2,#c9f7dc);border-radius:20px;"
- page+="padding:16px;text-align:center;margin:16px 0'>"
- page+="<b>CREDITS</b><br>Total Credits: <b>UGX "
- page+=str(ct)+"</b>"
- page+="<a href=/credits style='"+GOLD_BTN+"'>"
- page+="Open Credits</a></div>"
- page+="<p style='text-align:center'>"
- page+="<a href=/logout>Logout</a></p></div>"
+ page+=" | <b style='color:#d32f2f'>Balance: UGX "+str(ob)+"</b>"
+ page+="<a href=/orders style='"+GOLD_BTN+"'>Open Orders</a></div>"
+ page+="<div style='background:linear-gradient(135deg,#e8fff2,#c9f7dc);"
+ page+="border-radius:20px;padding:16px;text-align:center;margin:16px 0'>"
+ page+="<b>CREDITS</b><br>Total Credits: <b>UGX "+str(ct)+"</b>"
+ page+="<a href=/credits style='"+GOLD_BTN+"'>Open Credits</a></div>"
+ page+="<p style='text-align:center'><a href=/logout>Logout</a></p></div>"
  page+=INSTALL_JS
  page+=NOTIF
  page+=OFF
@@ -760,13 +736,7 @@ def records():
  sales=q(sql,(shop_filter,ago))
  month_total=0
  for s in sales:
-  month_total+=int(val(s,'qty') or 0)
-  month_total+=0
- month_total=0
- for s in sales:
-  amt=int(val(s,'qty') or 0)
-  amt=amt*int(val(s,'price') or 0)
-  month_total+=amt
+  month_total+=int(val(s,'qty') or 0)*int(val(s,'price') or 0)
  from collections import OrderedDict
  by_date=OrderedDict()
  for s in sales:
@@ -774,118 +744,82 @@ def records():
  page=header(short+" RECORDS")+topbar("ADMIN")+NET
  page+="<div class=card>"+SMALL_LOGO
  page+="<h2>"+short+" - "+shop_filter+" Records</h2>"
- page+="<div style='background:linear-gradient"
- page+="(135deg,#07113d,#2a0a4a);color:white;"
- page+="border-radius:20px;padding:16px;"
- page+="text-align:center'>"
- page+="<b style='color:#FFD700'>"
- page+="MONTHLY REPORT - LIVE</b><br>"
- page+=mname+"<br>S1: UGX "+str(mt1)
- page+=" | S2: UGX "+str(mt2)+"<br>"
+ page+="<div style='background:linear-gradient(135deg,#07113d,#2a0a4a);"
+ page+="color:white;border-radius:20px;padding:16px;text-align:center'>"
+ page+="<b style='color:#FFD700'>MONTHLY REPORT - LIVE</b><br>"
+ page+=mname+"<br>S1: UGX "+str(mt1)+" | S2: UGX "+str(mt2)+"<br>"
  page+="<span style='font-size:20px'>Grand: "
- page+="<b style='color:#FFD700'>UGX "
- page+=str(mtotal)+"</b></span><br>"
+ page+="<b style='color:#FFD700'>UGX "+str(mtotal)+"</b></span><br>"
  page+="<small>Updates every sale, all month</small></div>"
- page+="<textarea id='report' style='height:150px'>"
- page+=text+"</textarea>"
+ page+="<textarea id='report' style='height:150px'>"+text+"</textarea>"
  page+="<a href='"+wa+"' target='_blank' "
- page+="style='display:block;text-align:center;"
- page+="background:#25D366;color:white;font-weight:900;"
- page+="padding:15px;border-radius:16px;"
- page+="text-decoration:none;margin:10px 0'>"
- page+="Send Report To WhatsApp</a>"
+ page+="style='display:block;text-align:center;background:#25D366;"
+ page+="color:white;font-weight:900;padding:15px;border-radius:16px;"
+ page+="text-decoration:none;margin:10px 0'>Send Report To WhatsApp</a>"
  page+="<form method=POST action=/email-report>"
  page+="<input type=hidden name=month value='current'>"
  page+="<button>Send Report To Email</button></form>"
- page+="<button onclick=\"let t="
- page+="document.getElementById('report');t.select();"
- page+="document.execCommand('copy');"
- page+="alert('Copied')\" "
+ page+="<button onclick=\"let t=document.getElementById('report');"
+ page+="t.select();document.execCommand('copy');alert('Copied')\" "
  page+="style='background:#1ABC9C'>Copy Report</button>"
  page+="<p style='text-align:center'><b>"+short
- page+=" TOTAL THIS MONTH: UGX "+str(month_total)
- page+="</b></p><h3>Daily Totals</h3>"
+ page+=" TOTAL THIS MONTH: UGX "+str(month_total)+"</b></p>"
+ page+="<h3>Daily Totals</h3>"
  if not by_date:
-  page+="<p style='text-align:center'>"
-  page+="No records this month</p>"
+  page+="<p style='text-align:center'>No records this month</p>"
  for d,items in by_date.items():
   day_total=0
   for s in items:
-   day_total+=int(val(s,'qty') or 0)
-   day_total=day_total
-  day_total=0
-  for s in items:
-   a=int(val(s,'qty') or 0)
-   a=a*int(val(s,'price') or 0)
-   day_total+=a
-  page+="<div style='display:flex;"
-  page+="justify-content:space-between;"
-  page+="background:#FFF3CD;padding:11px;"
-  page+="border-radius:12px;margin:6px 0'>"
-  page+="<span>"+d+"</span>"
-  page+="<b>UGX "+str(day_total)+"</b></div>"
+   day_total+=int(val(s,'qty') or 0)*int(val(s,'price') or 0)
+  page+="<div style='display:flex;justify-content:space-between;"
+  page+="background:#FFF3CD;padding:11px;border-radius:12px;margin:6px 0'>"
+  page+="<span>"+d+"</span><b>UGX "+str(day_total)+"</b></div>"
  for d,items in by_date.items():
   day_total=0
   for s in items:
-   a=int(val(s,'qty') or 0)
-   a=a*int(val(s,'price') or 0)
-   day_total+=a
-  page+="<h3 style='background:linear-gradient"
-  page+="(135deg,#16247c,#07113d);color:#FFD700;"
-  page+="padding:11px;border-radius:12px'>"
-  page+=d+" - DAILY TOTAL: UGX "
-  page+=str(day_total)+"</h3>"
+   day_total+=int(val(s,'qty') or 0)*int(val(s,'price') or 0)
+  page+="<h3 style='background:linear-gradient(135deg,#16247c,#07113d);"
+  page+="color:#FFD700;padding:11px;border-radius:12px'>"
+  page+=d+" - DAILY TOTAL: UGX "+str(day_total)+"</h3>"
   page+="<div class=wrap><table><tr><th>Time</th>"
   page+="<th>Item</th><th>Qty</th><th>Total</th></tr>"
   for s in items:
-   amt=int(val(s,'qty') or 0)
-   amt=amt*int(val(s,'price') or 0)
+   amt=int(val(s,'qty') or 0)*int(val(s,'price') or 0)
    page+="<tr><td>"+str(val(s,'time'))+"</td>"
    page+="<td>"+str(val(s,'item'))+"</td>"
    page+="<td>"+str(val(s,'qty'))+"</td>"
    page+="<td>UGX "+str(amt)+"</td></tr>"
   page+="</table></div>"
- page+="<p style='text-align:center'>"
- page+="<a href=/admin>Back Home</a></p></div>"
+ page+="<p style='text-align:center'><a href=/admin>Back Home</a></p></div>"
  page+=INSTALL_JS
  page+=OFF
  return page
 def order_form(customer):
  p="<form method=POST action=/orders>"
- p+="<input type=hidden name=customer "
- p+="value='"+customer+"'>"
+ p+="<input type=hidden name=customer value='"+customer+"'>"
  p+="<div id='types'>"
- p+="<div style='border:1px solid #e3e8ff;"
- p+="padding:12px;border-radius:16px;"
- p+="margin:8px 0;background:#fbfcff'>"
+ p+="<div style='border:1px solid #e3e8ff;padding:12px;"
+ p+="border-radius:16px;margin:8px 0;background:#fbfcff'>"
  p+="<b>Type 1</b>"
  p+="<input name=item placeholder='Type name' required>"
- p+="<input name=qty type=number "
- p+="placeholder='How many pieces' required>"
- p+="<input name=price type=number "
- p+="placeholder='Price per piece' required>"
+ p+="<input name=qty type=number placeholder='How many pieces' required>"
+ p+="<input name=price type=number placeholder='Price per piece' required>"
  p+="</div></div>"
  p+="<button type=button onclick='addType()' "
- p+="style='background:linear-gradient"
- p+="(135deg,#FFE873,#FFD700);color:#07113d'>"
+ p+="style='background:linear-gradient(135deg,#FFE873,#FFD700);color:#07113d'>"
  p+="+ Add Another Type</button>"
  p+="<input name=paid type=number "
  p+="placeholder='Paid now (0 if not paid)' value='0'>"
  p+="<button>+ Save Order</button></form>"
- p+="<script>let tc=1;"
- p+="function addType(){tc++;"
+ p+="<script>let tc=1;function addType(){tc++;"
  p+="let d=document.createElement('div');"
  p+="d.style='border:1px solid #e3e8ff;padding:12px;"
- p+="border-radius:16px;margin:8px 0;"
- p+="background:#fbfcff';"
+ p+="border-radius:16px;margin:8px 0;background:#fbfcff';"
  p+="d.innerHTML='<b>Type '+tc+'</b>"
  p+="<input name=item placeholder=\"Type name\">"
- p+="<input name=qty type=number "
- p+="placeholder=\"How many pieces\">"
- p+="<input name=price type=number "
- p+="placeholder=\"Price per piece\">';"
- p+="document.getElementById('types')"
- p+=".appendChild(d);}</script>"
+ p+="<input name=qty type=number placeholder=\"How many pieces\">"
+ p+="<input name=price type=number placeholder=\"Price per piece\">';"
+ p+="document.getElementById('types').appendChild(d);}</script>"
  return p
 @app.route("/orders",methods=["GET","POST"])
 def orders():
@@ -912,33 +846,22 @@ def orders():
    if not item:
     continue
    qty=clean_num(qtys[i] if i<len(qtys) else "1",1)
-   price=clean_num(
-    prices[i] if i<len(prices) else "0",0)
+   price=clean_num(prices[i] if i<len(prices) else "0",0)
    if qty<=0 or price<=0:
     continue
    total=qty*price
    paid=min(paid_left,total)
    paid_left-=paid
    balance=total-paid
-   if balance<=0:
-    status="PAID"
-   elif paid>0:
-    status="PARTIAL"
-   else:
-    status="NOT PAID"
-   sql="INSERT INTO orders "
-   sql+="(customer,item,qty,price,total,paid,"
+   status="PAID" if balance<=0 else ("PARTIAL" if paid>0 else "NOT PAID")
+   sql="INSERT INTO orders (customer,item,qty,price,total,paid,"
    sql+="balance,status,shop,date,time,group_id) "
-   sql+="VALUES (%s,%s,%s,%s,%s,%s,"
-   sql+="%s,%s,%s,%s,%s,%s)"
-   q(sql,(customer,item,qty,price,total,paid,
-    balance,status,"ADMIN",
-    now.strftime("%Y-%m-%d"),
-    now.strftime("%H:%M"),gid))
+   sql+="VALUES (%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s)"
+   q(sql,(customer,item,qty,price,total,paid,balance,status,"ADMIN",
+    now.strftime("%Y-%m-%d"),now.strftime("%H:%M"),gid))
   return redirect("/customer/"+customer)
  names=[]
- cust=q("SELECT * FROM customers ORDER BY name")
- for r in cust:
+ for r in q("SELECT * FROM customers ORDER BY name"):
   names.append(str(val(r,'name')))
  ao=q("SELECT * FROM orders ORDER BY id DESC")
  for o in ao:
@@ -951,40 +874,26 @@ def orders():
  tb=sum(int(val(o,'balance') or 0) for o in ao)
  rows=""
  for n in sorted(names):
-  bal=0
-  for o in ao:
-   if str(val(o,'customer'))==n:
-    bal+=int(val(o,'balance') or 0)
-  rows+="<tr><td><a href=/customer/"+n+">"
-  rows+=n+"</a></td>"
+  bal=sum(int(val(o,'balance') or 0) for o in ao if str(val(o,'customer'))==n)
+  rows+="<tr><td><a href=/customer/"+n+">"+n+"</a></td>"
   rows+="<td><b>UGX "+str(bal)+"</b></td>"
-  rows+="<td><a href=/customer/"+n+">"
-  rows+="Open</a></td></tr>"
+  rows+="<td><a href=/customer/"+n+">Open</a></td></tr>"
  if rows=="":
   rows="<tr><td colspan=3>No customers yet</td></tr>"
- page=header("ORDERS")+topbar("ADMIN")
- page+=NET+bell_box("ADMIN")
- page+="<div class=card>"+SMALL_LOGO
- page+="<h2>ORDERS - ADMIN ONLY</h2>"
- page+="<p style='text-align:center'>"
- page+="<b>Made: UGX "+str(to)+"</b><br>"
+ page=header("ORDERS")+topbar("ADMIN")+NET+bell_box("ADMIN")
+ page+="<div class=card>"+SMALL_LOGO+"<h2>ORDERS - ADMIN ONLY</h2>"
+ page+="<p style='text-align:center'><b>Made: UGX "+str(to)+"</b><br>"
  page+="<b>Paid: UGX "+str(tp)+"</b><br>"
- page+="<b style='color:#d32f2f'>Balance: UGX "
- page+=str(tb)+"</b></p>"
- page+="<a href=/credits style='"+GOLD_BTN+"'>"
- page+="Open Credits</a>"
+ page+="<b style='color:#d32f2f'>Balance: UGX "+str(tb)+"</b></p>"
+ page+="<a href=/credits style='"+GOLD_BTN+"'>Open Credits</a>"
  page+="<h3>Add New Customer</h3>"
  page+="<form method=POST action=/orders>"
- page+="<input name=new_customer "
- page+="placeholder='New customer name' required>"
+ page+="<input name=new_customer placeholder='New customer name' required>"
  page+="<button>+ Add Customer</button></form>"
  page+="<h3>Saved Customers</h3>"
- page+="<div class=wrap><table>"
- page+="<tr><th>Customer</th>"
- page+="<th>Balance</th><th></th></tr>"
- page+=rows+"</table></div>"
- page+="<p style='text-align:center'>"
- page+="<a href=/admin>Back Home</a></p></div>"
+ page+="<div class=wrap><table><tr><th>Customer</th>"
+ page+="<th>Balance</th><th></th></tr>"+rows+"</table></div>"
+ page+="<p style='text-align:center'><a href=/admin>Back Home</a></p></div>"
  page+=INSTALL_JS
  page+=OFF
  return page
@@ -993,102 +902,68 @@ def customer_view(name):
  if session.get("shop")!="ADMIN":
   return redirect("/shop")
  save_customer(name)
- sql="SELECT * FROM orders WHERE customer=%s "
- sql+="ORDER BY id ASC"
- co=q(sql,(name,))
+ co=q("SELECT * FROM orders WHERE customer=%s ORDER BY id ASC",(name,))
  total=sum(int(val(o,'total') or 0) for o in co)
  paid=sum(int(val(o,'paid') or 0) for o in co)
  balance=sum(int(val(o,'balance') or 0) for o in co)
  from collections import OrderedDict
  groups=OrderedDict()
  for o in co:
-  gid=val(o,'group_id')
-  if not gid:
-   gid="old-"+str(val(o,'id'))
-  gid=str(gid)
+  gid=str(val(o,'group_id') or ("old-"+str(val(o,'id'))))
   groups.setdefault(gid,[]).append(o)
  page=header(name)+topbar("ADMIN")+NET
- page+="<div class=card>"+SMALL_LOGO
- page+="<h2>"+name+"</h2>"
- page+="<p style='text-align:center'>"
- page+="<b>Total: UGX "+str(total)+"</b><br>"
+ page+="<div class=card>"+SMALL_LOGO+"<h2>"+name+"</h2>"
+ page+="<p style='text-align:center'><b>Total: UGX "+str(total)+"</b><br>"
  page+="<b>Paid: UGX "+str(paid)+"</b><br>"
- page+="<b style='color:#d32f2f;font-size:20px'>"
- page+="TOTAL BALANCE: UGX "+str(balance)+"</b></p>"
+ page+="<b style='color:#d32f2f;font-size:20px'>TOTAL BALANCE: UGX "
+ page+=str(balance)+"</b></p>"
  page+="<h3>Add Payment</h3>"
- page+="<form method=POST "
- page+="action=/customer-pay/"+name+">"
+ page+="<form method=POST action=/customer-pay/"+name+">"
  page+="<input name=amount type=number "
  page+="placeholder='How much did she pay?' required>"
  page+="<button style='background:#1ABC9C'>"
- page+="+ Add Payment - Subtract Oldest First"
- page+="</button></form>"
- ct="HEAVEN CLASSIC FASHIONS INTERNATIONAL"
- ct+=" - "+name+"\n"
+ page+="+ Add Payment - Subtract Oldest First</button></form>"
+ ct="HEAVEN CLASSIC FASHIONS INTERNATIONAL - "+name+"\n"
  num=0
  for gid,items in groups.items():
   num+=1
   gt=sum(int(val(o,'total') or 0) for o in items)
   gp=sum(int(val(o,'paid') or 0) for o in items)
   gb=sum(int(val(o,'balance') or 0) for o in items)
-  if gb<=0:
-   st="PAID"
-  elif gp>0:
-   st="PARTIAL"
-  else:
-   st="NOT PAID"
+  st="PAID" if gb<=0 else ("PARTIAL" if gp>0 else "NOT PAID")
   d=str(val(items[0],'date'))
-  page+="<div style='border:2px solid #16247c;"
-  page+="border-radius:18px;padding:13px;"
-  page+="margin:12px 0;"
-  page+="background:rgba(255,255,255,.65)'>"
-  page+="<b>ORDER "+str(num)+" - "+d
-  page+=" - "+st+"</b> "
-  page+="<a class=del "
-  page+="href=/order-group-delete/"+gid
+  page+="<div style='border:2px solid #16247c;border-radius:18px;"
+  page+="padding:13px;margin:12px 0;background:rgba(255,255,255,.65)'>"
+  page+="<b>ORDER "+str(num)+" - "+d+" - "+st+"</b> "
+  page+="<a class=del href=/order-group-delete/"+gid
   page+="?customer="+name+">Delete</a>"
-  page+="<div class=wrap><table><tr><th>Type</th>"
-  page+="<th>Pieces</th><th>Price</th>"
-  page+="<th>Total</th></tr>"
+  page+="<div class=wrap><table><tr><th>Type</th><th>Pieces</th>"
+  page+="<th>Price</th><th>Total</th></tr>"
   ct+="\nORDER "+str(num)+" - "+d+"\n"
   for o in items:
    page+="<tr><td>"+str(val(o,'item'))+"</td>"
    page+="<td>"+str(val(o,'qty'))+"</td>"
    page+="<td>"+str(val(o,'price'))+"</td>"
-   page+="<td>UGX "+str(val(o,'total'))
-   page+="</td></tr>"
-   ct+=str(val(o,'item'))+" - "
-   ct+=str(val(o,'qty'))+" x "
-   ct+=str(val(o,'price'))+" = "
-   ct+=str(val(o,'total'))+"\n"
+   page+="<td>UGX "+str(val(o,'total'))+"</td></tr>"
+   ct+=str(val(o,'item'))+" - "+str(val(o,'qty'))
+   ct+=" x "+str(val(o,'price'))+" = "+str(val(o,'total'))+"\n"
   page+="</table></div>"
-  page+="<p><b>Order Total: UGX "+str(gt)
-  page+="</b><br>Paid: UGX "+str(gp)+"<br>"
-  page+="<b style='color:#d32f2f'>"
-  page+="Order Balance: UGX "+str(gb)
-  page+="</b></p></div>"
-  ct+="Order Total: "+str(gt)
-  ct+=" | Paid: "+str(gp)
-  ct+=" | Balance: "+str(gb)+"\n"
+  page+="<p><b>Order Total: UGX "+str(gt)+"</b><br>"
+  page+="Paid: UGX "+str(gp)+"<br>"
+  page+="<b style='color:#d32f2f'>Order Balance: UGX "+str(gb)+"</b></p></div>"
+  ct+="Order Total: "+str(gt)+" | Paid: "+str(gp)+" | Balance: "+str(gb)+"\n"
  if not groups:
-  page+="<p style='text-align:center'>"
-  page+="No orders yet</p>"
+  page+="<p style='text-align:center'>No orders yet</p>"
  ct+="\nTOTAL BALANCE: "+str(balance)+"\n---\n"
- ct+="Thank you, Heaven Classic "
- ct+="Fashions International"
+ ct+="Thank you, Heaven Classic Fashions International"
  page+="<h3>Copy To WhatsApp</h3>"
- page+="<textarea id='hcf-copy' "
- page+="style='height:160px'>"+ct+"</textarea>"
- page+="<button onclick=\"let t="
- page+="document.getElementById('hcf-copy');"
- page+="t.select();document.execCommand('copy');"
- page+="alert('Copied')\" "
+ page+="<textarea id='hcf-copy' style='height:160px'>"+ct+"</textarea>"
+ page+="<button onclick=\"let t=document.getElementById('hcf-copy');"
+ page+="t.select();document.execCommand('copy');alert('Copied')\" "
  page+="style='background:#1ABC9C'>Copy All</button>"
- page+="<h3>Add New Order For "+name+"</h3>"
- page+=order_form(name)
- page+="<p style='text-align:center'>"
- page+="<a href=/orders>Back To Customers</a> | "
- page+="<a href=/admin>Home</a></p></div>"
+ page+="<h3>Add New Order For "+name+"</h3>"+order_form(name)
+ page+="<p style='text-align:center'><a href=/orders>Back To Customers</a>"
+ page+=" | <a href=/admin>Home</a></p></div>"
  page+=INSTALL_JS
  page+=OFF
  return page
@@ -1097,8 +972,7 @@ def customer_pay(name):
  if session.get("shop")!="ADMIN":
   return redirect("/shop")
  left=clean_num(request.form.get("amount","0"),0)
- sql="SELECT * FROM orders WHERE customer=%s "
- sql+="AND balance>0 ORDER BY id ASC"
+ sql="SELECT * FROM orders WHERE customer=%s AND balance>0 ORDER BY id ASC"
  for o in q(sql,(name,)):
   if left<=0:
    break
@@ -1108,9 +982,8 @@ def customer_pay(name):
   np=int(val(o,'paid') or 0)+pay
   nb=bal-pay
   st="PAID" if nb<=0 else "PARTIAL"
-  sql2="UPDATE orders SET paid=%s,balance=%s,"
-  sql2+="status=%s WHERE id=%s"
-  q(sql2,(np,nb,st,val(o,'id')))
+  q("UPDATE orders SET paid=%s,balance=%s,status=%s WHERE id=%s",
+    (np,nb,st,val(o,'id')))
  return redirect("/customer/"+name)
 @app.route("/order-group-delete/<gid>")
 def order_group_delete(gid):
@@ -1121,9 +994,7 @@ def order_group_delete(gid):
   q("DELETE FROM orders WHERE id=%s",(gid[4:],))
  else:
   q("DELETE FROM orders WHERE group_id=%s",(gid,))
- if name:
-  return redirect("/customer/"+name)
- return redirect("/orders")
+ return redirect("/customer/"+name if name else "/orders")
 @app.route("/credits",methods=["GET","POST"])
 def credits():
  if session.get("shop")!="ADMIN":
@@ -1135,62 +1006,42 @@ def credits():
   if customer and amount>0:
    save_customer(customer)
    now=kampala_now()
-   sql="INSERT INTO credits "
-   sql+="(customer,amount,note,date,time) "
+   sql="INSERT INTO credits (customer,amount,note,date,time) "
    sql+="VALUES (%s,%s,%s,%s,%s)"
-   q(sql,(customer,amount,note,
-    now.strftime("%Y-%m-%d"),
-    now.strftime("%H:%M")))
+   q(sql,(customer,amount,note,now.strftime("%Y-%m-%d"),now.strftime("%H:%M")))
   return redirect("/credits")
  cr=q("SELECT * FROM credits ORDER BY id DESC")
  total=sum(int(val(c,'amount') or 0) for c in cr)
- page=header("CREDITS")+topbar("ADMIN")
- page+=NET+bell_box("ADMIN")
- page+="<div class=card>"+SMALL_LOGO
- page+="<h2>CREDITS - ADMIN ONLY</h2>"
+ page=header("CREDITS")+topbar("ADMIN")+NET+bell_box("ADMIN")
+ page+="<div class=card>"+SMALL_LOGO+"<h2>CREDITS - ADMIN ONLY</h2>"
  page+="<p style='text-align:center'>"
- page+="<b style='color:#d32f2f;font-size:20px'>"
- page+="TOTAL CREDITS: UGX "+str(total)+"</b></p>"
- page+="<a href=/orders style='"+GOLD_BTN+"'>"
- page+="Open Orders</a>"
+ page+="<b style='color:#d32f2f;font-size:20px'>TOTAL CREDITS: UGX "
+ page+=str(total)+"</b></p>"
+ page+="<a href=/orders style='"+GOLD_BTN+"'>Open Orders</a>"
  page+="<h3>Add Credit</h3><form method=POST>"
  page+="<input name=customer list='custlist' "
- page+="placeholder='Customer name' required>"
- page+="<datalist id='custlist'>"
+ page+="placeholder='Customer name' required><datalist id='custlist'>"
  for r in q("SELECT * FROM customers ORDER BY name"):
-  page+="<option value='"
-  page+=str(val(r,'name'))+"'>"
+  page+="<option value='"+str(val(r,'name'))+"'>"
  page+="</datalist>"
- page+="<input name=amount type=number "
- page+="placeholder='Credit amount UGX' required>"
- page+="<input name=note "
- page+="placeholder='Reason / Note'>"
- page+="<button>+ Add Credit</button></form>"
- page+="<h3>All Credits</h3>"
+ page+="<input name=amount type=number placeholder='Credit amount UGX' required>"
+ page+="<input name=note placeholder='Reason / Note'>"
+ page+="<button>+ Add Credit</button></form><h3>All Credits</h3>"
  if not cr:
-  page+="<p style='text-align:center'>"
-  page+="No credits yet</p>"
+  page+="<p style='text-align:center'>No credits yet</p>"
  for c in cr:
-  page+="<div style='border:2px solid #1ABC9C;"
-  page+="border-radius:18px;padding:13px;"
-  page+="margin:12px 0;"
-  page+="background:rgba(255,255,255,.65)'>"
+  page+="<div style='border:2px solid #1ABC9C;border-radius:18px;"
+  page+="padding:13px;margin:12px 0;background:rgba(255,255,255,.65)'>"
   page+="<b>"+str(val(c,'customer'))+"</b> "
-  page+="<a class=del href=/credit-delete/"
-  page+=str(val(c,'id'))+">Delete</a><br>"
-  page+="<small>"+str(val(c,'date'))+" "
-  page+=str(val(c,'time'))+"</small><br>"
-  page+="<b style='font-size:18px'>UGX "
-  page+=str(val(c,'amount'))+"</b><br>"
+  page+="<a class=del href=/credit-delete/"+str(val(c,'id'))+">Delete</a><br>"
+  page+="<small>"+str(val(c,'date'))+" "+str(val(c,'time'))+"</small><br>"
+  page+="<b style='font-size:18px'>UGX "+str(val(c,'amount'))+"</b><br>"
   page+=str(val(c,'note'))+"<br>"
-  page+="<form method=POST "
-  page+="action=/credit-reduce/"+str(val(c,'id'))+">"
-  page+="<input name=amount type=number "
-  page+="placeholder='Amount taken / cleared'>"
-  page+="<button style='background:#1ABC9C'>"
-  page+="Subtract From Credit</button></form></div>"
- page+="<p style='text-align:center'>"
- page+="<a href=/admin>Back Home</a></p></div>"
+  page+="<form method=POST action=/credit-reduce/"+str(val(c,'id'))+">"
+  page+="<input name=amount type=number placeholder='Amount taken / cleared'>"
+  page+="<button style='background:#1ABC9C'>Subtract From Credit</button>"
+  page+="</form></div>"
+ page+="<p style='text-align:center'><a href=/admin>Back Home</a></p></div>"
  page+=INSTALL_JS
  page+=OFF
  return page
@@ -1211,8 +1062,7 @@ def credit_reduce(cid):
   if left<=0:
    q("DELETE FROM credits WHERE id=%s",(cid,))
   else:
-   sql="UPDATE credits SET amount=%s WHERE id=%s"
-   q(sql,(left,cid))
+   q("UPDATE credits SET amount=%s WHERE id=%s",(left,cid))
  return redirect("/credits")
 @app.route("/order-delete/<int:oid>")
 def order_delete(oid):
@@ -1243,8 +1093,7 @@ def message_edit(mid):
   sender=str(val(rows[0],'sender'))
   old=str(val(rows[0],'message'))
   if sender==me and not old.startswith("VOICE:"):
-   sql="UPDATE messages SET message=%s WHERE id=%s"
-   q(sql,(new,mid))
+   q("UPDATE messages SET message=%s WHERE id=%s",(new,mid))
  return redirect("/messages")
 @app.route("/messages",methods=["GET","POST"])
 def messages():
@@ -1256,12 +1105,8 @@ def messages():
   now=kampala_now()
   d=now.strftime("%Y-%m-%d")
   tm=now.strftime("%H:%M")
-  if me=="ADMIN":
-   recv=request.form.get("receiver","ALL")
-  else:
-   recv="ADMIN"
-  sql="INSERT INTO messages "
-  sql+="(sender,receiver,message,date,time) "
+  recv=request.form.get("receiver","ALL") if me=="ADMIN" else "ADMIN"
+  sql="INSERT INTO messages (sender,receiver,message,date,time) "
   sql+="VALUES (%s,%s,%s,%s,%s)"
   if msg!="":
    q(sql,(me,recv,msg,d,tm))
@@ -1270,70 +1115,42 @@ def messages():
    q(sql,(me,recv,"VOICE:"+aud,d,tm))
   return redirect("/messages")
  if me=="ADMIN":
-  sql="SELECT * FROM messages ORDER BY id DESC"
-  all_msgs=q(sql)
+  all_msgs=q("SELECT * FROM messages ORDER BY id DESC")
  else:
   sql="SELECT * FROM messages WHERE sender=%s "
-  sql+="OR receiver=%s OR receiver='ALL' "
-  sql+="ORDER BY id DESC"
+  sql+="OR receiver=%s OR receiver='ALL' ORDER BY id DESC"
   all_msgs=q(sql,(me,me))
  for m in all_msgs:
-  sql="SELECT * FROM reads "
-  sql+="WHERE msg_id=%s AND reader=%s"
-  if not q(sql,(val(m,'id'),me)):
-   sql2="INSERT INTO reads (msg_id,reader) "
-   sql2+="VALUES (%s,%s)"
-   q(sql2,(val(m,'id'),me))
+  if not q("SELECT * FROM reads WHERE msg_id=%s AND reader=%s",(val(m,'id'),me)):
+   q("INSERT INTO reads (msg_id,reader) VALUES (%s,%s)",(val(m,'id'),me))
  def show_msg(m,hidden=False):
   txt=str(val(m,'message'))
   sender=str(val(m,'sender'))
   mine=(sender==me)
-  if mine:
-   align="margin-left:auto;"
-   align+="background:linear-gradient"
-   align+="(135deg,#dcf8c6,#b9f2c8)"
-  else:
-   align="margin-right:auto;"
-   align+="background:rgba(255,255,255,.92)"
+  align="margin-left:auto;background:linear-gradient(135deg,#dcf8c6,#b9f2c8)" if mine else "margin-right:auto;background:rgba(255,255,255,.92)"
   style="display:none;" if hidden else ""
   cls="msg hcf-msg-item" if hidden else "msg"
-  h="<div class='"+cls+"' style='"
-  h+=style+align
-  h+=";position:relative;max-width:82%;"
-  h+="padding:11px 13px;border-radius:18px;"
-  h+="margin-top:10px;margin-bottom:10px;"
-  h+="box-shadow:0 6px 16px rgba(0,0,0,.14);"
+  h="<div class='"+cls+"' style='"+style+align
+  h+=";position:relative;max-width:82%;padding:11px 13px;border-radius:18px;"
+  h+="margin-top:10px;margin-bottom:10px;box-shadow:0 6px 16px rgba(0,0,0,.14);"
   h+="word-wrap:break-word'>"
   if mine or me=="ADMIN":
-   h+="<a href=/message-delete/"
-   h+=str(val(m,'id'))
-   h+=" onclick=\"return confirm"
-   h+="('Delete this message?')\" "
-   h+="title='Delete' "
-   h+="style='position:absolute;top:-4px;"
-   h+="right:-4px;width:13px;height:13px;"
-   h+="border-radius:50%;background:red;"
-   h+="border:2px solid white;"
-   h+="box-shadow:0 2px 6px rgba(0,0,0,.35);"
-   h+="display:block'></a>"
+   h+="<a href=/message-delete/"+str(val(m,'id'))
+   h+=" onclick=\"return confirm('Delete this message?')\" title='Delete' "
+   h+="style='position:absolute;top:-4px;right:-4px;width:13px;height:13px;"
+   h+="border-radius:50%;background:red;border:2px solid white;"
+   h+="box-shadow:0 2px 6px rgba(0,0,0,.35);display:block'></a>"
   h+="<b style='color:#07113d'>"+sender+"</b><br>"
   if txt.startswith("VOICE:"):
-   h+="<audio controls src='"+txt[6:]+"' "
-   h+="style='width:230px;max-width:100%'>"
-   h+="</audio>"
+   h+="<audio controls src='"+txt[6:]+"' style='width:230px;max-width:100%'></audio>"
   else:
    safe=txt.replace("'","")
-   h+="<span style='font-size:16px'>"
-   h+=txt+"</span>"
+   h+="<span style='font-size:16px'>"+txt+"</span>"
    if mine:
-    h+=" <span onclick=\"editMsg("
-    h+=str(val(m,'id'))+",'"+safe+"')\" "
-    h+="style='font-size:10px;color:#777;"
-    h+="cursor:pointer;"
-    h+="text-decoration:underline'>edit</span>"
-  h+="<br><small style='color:#777;float:right'>"
-  h+=str(val(m,'date'))+" "+str(val(m,'time'))
-  h+="</small><div style='clear:both'></div></div>"
+    h+=" <span onclick=\"editMsg("+str(val(m,'id'))+",'"+safe+"')\" "
+    h+="style='font-size:10px;color:#777;cursor:pointer;text-decoration:underline'>edit</span>"
+  h+="<br><small style='color:#777;float:right'>"+str(val(m,'date'))
+  h+=" "+str(val(m,'time'))+"</small><div style='clear:both'></div></div>"
   return h
  html=""
  if all_msgs:
@@ -1341,195 +1158,113 @@ def messages():
   for m in all_msgs[1:]:
    html+=show_msg(m,hidden=True)
   if len(all_msgs)>1:
-   html+="<button onclick=\""
-   html+="document.querySelectorAll"
-   html+="('.hcf-msg-item').forEach"
-   html+="(e=>e.style.display='block');"
-   html+="this.style.display='none'\" "
+   html+="<button onclick=\"document.querySelectorAll('.hcf-msg-item')"
+   html+=".forEach(e=>e.style.display='block');this.style.display='none'\" "
    html+="style='"+SMALL_BTN+"'>Show More</button>"
  if html=="":
-  html="<p style='text-align:center'>"
-  html+="No messages yet</p>"
+  html="<p style='text-align:center'>No messages yet</p>"
  page=header("MESSAGES")+NET
- page+="<div class=card>"
- page+=SMALL_LOGO
+ page+="<div class=card>"+SMALL_LOGO
  page+="<h2 style='margin:4px 0 12px'>Messages</h2>"
- page+="<div id='recBar' style='display:none;"
- page+="align-items:center;gap:10px;background:#fff;"
- page+="padding:10px 14px;border-radius:28px;"
- page+="box-shadow:0 10px 25px rgba(0,0,0,.16);"
- page+="margin-bottom:8px'>"
- page+="<span id='trashBtn' style='font-size:24px;"
- page+="cursor:pointer'>🗑️</span>"
- page+="<span style='color:red;font-weight:900'>"
- page+="●</span>"
- page+="<span id='recTime' "
- page+="style='flex:1;font-weight:bold'>0:00</span>"
- page+="<span id='lockInfo' "
- page+="style='font-size:12px;color:#777'>"
- page+="◀ slide to trash &nbsp; "
- page+="▲ slide to lock 🔒</span>"
- page+="<span id='stopBtn' style='display:none;"
- page+="background:#25D366;color:white;"
- page+="width:42px;height:42px;border-radius:50%;"
- page+="text-align:center;line-height:42px;"
- page+="cursor:pointer;font-size:18px'>➤</span></div>"
- page+="<form id='msgForm' method=POST "
- page+="style='display:flex;align-items:flex-end;"
- page+="gap:6px;background:rgba(255,255,255,.92);"
- page+="padding:8px;border-radius:28px;"
- page+="box-shadow:0 10px 25px rgba(0,0,0,.16);"
- page+="border:1px solid #e6eaff'>"
- page+="<input type=hidden id=audio_data "
- page+="name=audio_data value=''>"
+ page+="<div id='recBar' style='display:none;align-items:center;gap:10px;"
+ page+="background:#fff;padding:10px 14px;border-radius:28px;"
+ page+="box-shadow:0 10px 25px rgba(0,0,0,.16);margin-bottom:8px'>"
+ page+="<span id='trashBtn' style='font-size:24px;cursor:pointer'>🗑️</span>"
+ page+="<span style='color:red;font-weight:900'>●</span>"
+ page+="<span id='recTime' style='flex:1;font-weight:bold'>0:00</span>"
+ page+="<span id='lockInfo' style='font-size:12px;color:#777'>"
+ page+="◀ slide to trash &nbsp; ▲ slide to lock 🔒</span>"
+ page+="<span id='stopBtn' style='display:none;background:#25D366;color:white;"
+ page+="width:42px;height:42px;border-radius:50%;text-align:center;"
+ page+="line-height:42px;cursor:pointer;font-size:18px'>➤</span></div>"
+ page+="<form id='msgForm' method=POST style='display:flex;align-items:flex-end;"
+ page+="gap:6px;background:rgba(255,255,255,.92);padding:8px;border-radius:28px;"
+ page+="box-shadow:0 10px 25px rgba(0,0,0,.16);border:1px solid #e6eaff'>"
+ page+="<input type=hidden id=audio_data name=audio_data value=''>"
  if me=="ADMIN":
-  page+="<select name=receiver "
-  page+="style='width:62px;flex:0 0 62px;"
-  page+="padding:8px 2px;margin:0;"
-  page+="border-radius:99px;background:#FFF3CD;"
-  page+="font-weight:900;font-size:12px;"
-  page+="text-align:center'>"
-  page+="<option value='ALL'>ALL</option>"
-  page+="<option value='Shop 1'>S1</option>"
+  page+="<select name=receiver style='width:62px;flex:0 0 62px;padding:8px 2px;"
+  page+="margin:0;border-radius:99px;background:#FFF3CD;font-weight:900;"
+  page+="font-size:12px;text-align:center'>"
+  page+="<option value='ALL'>ALL</option><option value='Shop 1'>S1</option>"
   page+="<option value='Shop 2'>S2</option></select>"
- page+="<textarea id='msgText' name=message "
- page+="rows='1' placeholder='Message' "
+ page+="<textarea id='msgText' name=message rows='1' placeholder='Message' "
  page+="oninput=\"this.style.height='auto';"
- page+="this.style.height="
- page+="Math.min(this.scrollHeight,120)+'px'\" "
- page+="style='flex:1;min-width:0;border:none;"
- page+="outline:none;background:#f0f2f5;"
- page+="padding:12px 14px;border-radius:22px;"
- page+="margin:0;resize:none;font-size:16px;"
- page+="max-height:120px'></textarea>"
- page+="<span id='micBtn' title='Hold to record' "
- page+="style='width:46px;height:46px;flex:0 0 46px;"
- page+="border-radius:50%;background:#25D366;"
- page+="color:white;font-size:22px;text-align:center;"
- page+="line-height:46px;cursor:pointer;"
- page+="touch-action:none;user-select:none;"
- page+="-webkit-user-select:none;"
- page+="box-shadow:0 8px 18px "
- page+="rgba(37,211,102,.45)'>🎤</span>"
- page+="<button id='sendBtn' title='Send' "
- page+="style='display:none;width:46px;height:46px;"
- page+="flex:0 0 46px;border-radius:50%;"
- page+="background:#25D366;color:white;"
- page+="font-size:20px;padding:0;margin:0;"
- page+="box-shadow:0 8px 18px "
- page+="rgba(37,211,102,.45)'>➤</button>"
- page+="</form>"
- page+="<p style='text-align:center;"
- page+="font-size:11px;color:#555'>"
- page+="Hold 🎤 to record, slide ◀ trash, "
- page+="slide ▲ lock, release to send</p>"
+ page+="this.style.height=Math.min(this.scrollHeight,120)+'px'\" "
+ page+="style='flex:1;min-width:0;border:none;outline:none;background:#f0f2f5;"
+ page+="padding:12px 14px;border-radius:22px;margin:0;resize:none;"
+ page+="font-size:16px;max-height:120px'></textarea>"
+ page+="<span id='micBtn' title='Hold to record' style='width:46px;height:46px;"
+ page+="flex:0 0 46px;border-radius:50%;background:#25D366;color:white;"
+ page+="font-size:22px;text-align:center;line-height:46px;cursor:pointer;"
+ page+="touch-action:none;user-select:none;-webkit-user-select:none;"
+ page+="box-shadow:0 8px 18px rgba(37,211,102,.45)'>🎤</span>"
+ page+="<button id='sendBtn' title='Send' style='display:none;width:46px;"
+ page+="height:46px;flex:0 0 46px;border-radius:50%;background:#25D366;"
+ page+="color:white;font-size:20px;padding:0;margin:0;"
+ page+="box-shadow:0 8px 18px rgba(37,211,102,.45)'>➤</button></form>"
+ page+="<p style='text-align:center;font-size:11px;color:#555'>"
+ page+="Hold 🎤 to record, slide ◀ trash, slide ▲ lock, release to send</p>"
  page+="<script>"
- page+="function editMsg(id,old){"
- page+="let n=prompt('Edit message',old);"
- page+="if(!n||n==old)return;"
- page+="let f=document.createElement('form');"
- page+="f.method='POST';"
- page+="f.action='/message-edit/'+id;"
- page+="let i=document.createElement('input');"
- page+="i.name='message';i.value=n;"
- page+="f.appendChild(i);"
- page+="document.body.appendChild(f);f.submit()}"
+ page+="function editMsg(id,old){let n=prompt('Edit message',old);"
+ page+="if(!n||n==old)return;let f=document.createElement('form');"
+ page+="f.method='POST';f.action='/message-edit/'+id;"
+ page+="let i=document.createElement('input');i.name='message';i.value=n;"
+ page+="f.appendChild(i);document.body.appendChild(f);f.submit()}"
  page+="let txt=document.getElementById('msgText');"
  page+="let mic=document.getElementById('micBtn');"
  page+="let send=document.getElementById('sendBtn');"
  page+="txt.addEventListener('input',function(){"
- page+="if(this.value.trim()){"
- page+="mic.style.display='none';"
- page+="send.style.display='block'}"
- page+="else{mic.style.display='block';"
- page+="send.style.display='none'}});"
- page+="let rec=null,chunks=[],stream=null;"
- page+="let startX=0,startY=0,locked=false;"
- page+="let cancelled=false,recording=false;"
- page+="let timer=null,sec=0;"
+ page+="if(this.value.trim()){mic.style.display='none';send.style.display='block'}"
+ page+="else{mic.style.display='block';send.style.display='none'}});"
+ page+="let rec=null,chunks=[],stream=null,startX=0,startY=0,locked=false;"
+ page+="let cancelled=false,recording=false,timer=null,sec=0;"
  page+="let bar=document.getElementById('recBar');"
  page+="let timeEl=document.getElementById('recTime');"
- page+="function showBar(){"
- page+="bar.style.display='flex';sec=0;"
- page+="timeEl.innerText='0:00';"
+ page+="function showBar(){bar.style.display='flex';sec=0;timeEl.innerText='0:00';"
  page+="timer=setInterval(function(){sec++;"
- page+="timeEl.innerText=Math.floor(sec/60)+':'"
- page+"+String(sec%60).padStart(2,'0')},1000)}"
- page+="function hideBar(){"
- page+="bar.style.display='none';"
- page+="clearInterval(timer);"
- page+="document.getElementById('stopBtn')"
- page+=".style.display='none';"
- page+="document.getElementById('lockInfo')"
- page+=".innerText='◀ slide to trash  "
- page+="▲ slide to lock 🔒'}"
- page+="async function startRec(e){"
- page+="if(recording)return;"
- page+="startX=e.clientX;startY=e.clientY;"
- page+="locked=false;cancelled=false;"
- page+="try{stream=await navigator.mediaDevices"
- page+=".getUserMedia({audio:true})}"
+ page+="timeEl.innerText=Math.floor(sec/60)+':'+String(sec%60).padStart(2,'0')},1000)}"
+ page+="function hideBar(){bar.style.display='none';clearInterval(timer);"
+ page+="document.getElementById('stopBtn').style.display='none';"
+ page+="document.getElementById('lockInfo').innerText='◀ slide to trash  ▲ slide to lock 🔒'}"
+ page+="async function startRec(e){if(recording)return;"
+ page+="startX=e.clientX;startY=e.clientY;locked=false;cancelled=false;"
+ page+="try{stream=await navigator.mediaDevices.getUserMedia({audio:true})}"
  page+="catch(err){alert('Allow mic');return}"
  page+="rec=new MediaRecorder(stream);chunks=[];"
  page+="rec.ondataavailable=ev=>chunks.push(ev.data);"
- page+="rec.onstop=function(){"
- page+="stream.getTracks().forEach(t=>t.stop());"
- page+="recording=false;hideBar();"
- page+="mic.innerText='🎤';"
+ page+="rec.onstop=function(){stream.getTracks().forEach(t=>t.stop());"
+ page+="recording=false;hideBar();mic.innerText='🎤';"
  page+="if(cancelled||!chunks.length)return;"
- page+="let blob=new Blob(chunks,"
- page+="{type:'audio/webm'});"
- page+="let r=new FileReader();"
- page+="r.onload=function(){"
- page+="document.getElementById('audio_data')"
- page+=".value=r.result;"
- page+="document.getElementById('msgForm')"
- page+=".submit()};"
- page+="r.readAsDataURL(blob)};"
- page+="rec.start();recording=true;"
- page+="mic.innerText='🔴';showBar()}"
- page+="function moveRec(e){"
- page+="if(!recording||locked)return;"
- page+="let dx=e.clientX-startX;"
- page+="let dy=e.clientY-startY;"
+ page+="let blob=new Blob(chunks,{type:'audio/webm'});let r=new FileReader();"
+ page+="r.onload=function(){document.getElementById('audio_data').value=r.result;"
+ page+="document.getElementById('msgForm').submit()};r.readAsDataURL(blob)};"
+ page+="rec.start();recording=true;mic.innerText='🔴';showBar()}"
+ page+="function moveRec(e){if(!recording||locked)return;"
+ page+="let dx=e.clientX-startX;let dy=e.clientY-startY;"
  page+="if(dx<-70){cancelled=true;"
- page+="document.getElementById('lockInfo')"
- page+=".innerText='🗑️ Release to trash'}"
+ page+="document.getElementById('lockInfo').innerText='🗑️ Release to trash'}"
  page+="else if(dy<-70){locked=true;"
- page+="document.getElementById('lockInfo')"
- page+=".innerText='🔒 Locked';"
- page+="document.getElementById('stopBtn')"
- page+=".style.display='block'}"
+ page+="document.getElementById('lockInfo').innerText='🔒 Locked';"
+ page+="document.getElementById('stopBtn').style.display='block'}"
  page+="else{cancelled=false;"
- page+="document.getElementById('lockInfo')"
- page+=".innerText='◀ slide to trash  "
- page+="▲ slide to lock 🔒'}}"
- page+="function endRec(){"
- page+="if(!recording||locked)return;"
+ page+="document.getElementById('lockInfo').innerText='◀ slide to trash  ▲ slide to lock 🔒'}}"
+ page+="function endRec(){if(!recording||locked)return;"
  page+="if(rec&&rec.state!='inactive')rec.stop()}"
- page+="mic.addEventListener('pointerdown',"
- page+="function(e){e.preventDefault();"
- page+="mic.setPointerCapture(e.pointerId);"
- page+="startRec(e)});"
+ page+="mic.addEventListener('pointerdown',function(e){e.preventDefault();"
+ page+="mic.setPointerCapture(e.pointerId);startRec(e)});"
  page+="mic.addEventListener('pointermove',moveRec);"
  page+="mic.addEventListener('pointerup',endRec);"
  page+="mic.addEventListener('pointercancel',endRec);"
- page+="document.getElementById('trashBtn')"
- page+=".addEventListener('click',function(){"
- page+="cancelled=true;locked=false;"
- page+="if(rec&&rec.state!='inactive')rec.stop()});"
- page+="document.getElementById('stopBtn')"
- page+=".addEventListener('click',function(){"
- page+="cancelled=false;locked=false;"
- page+="if(rec&&rec.state!='inactive')rec.stop()});"
+ page+="document.getElementById('trashBtn').addEventListener('click',function(){"
+ page+="cancelled=true;locked=false;if(rec&&rec.state!='inactive')rec.stop()});"
+ page+="document.getElementById('stopBtn').addEventListener('click',function(){"
+ page+="cancelled=false;locked=false;if(rec&&rec.state!='inactive')rec.stop()});"
  page+="</script>"
  page+="<div style='margin-top:14px'>"+html+"</div>"
  back="/admin" if me=="ADMIN" else "/shop"
- page+="<p style='text-align:center'>"
- page+="<a href="+back+">Back</a> | "
+ page+="<p style='text-align:center'><a href="+back+">Back</a> | "
  page+="<a href=/logout>Logout</a></p></div>"
- page+="<script>setTimeout(function(){"
- page+="location.reload()},300000)</script>"
+ page+="<script>setTimeout(function(){location.reload()},300000)</script>"
  page+=INSTALL_JS
  page+=OFF
  return page
