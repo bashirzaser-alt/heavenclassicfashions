@@ -1,6 +1,7 @@
 import os
 import sqlite3
 import smtplib
+import time
 from email.mime.text import MIMEText
 from flask import Flask,request,redirect,session,g,jsonify,Response
 from datetime import datetime,timedelta
@@ -50,26 +51,24 @@ def init_db():
   cur.execute("ALTER TABLE messages ADD COLUMN IF NOT EXISTS date TEXT")
   cur.execute("ALTER TABLE messages ADD COLUMN IF NOT EXISTS time TEXT")
   cur.execute("CREATE TABLE IF NOT EXISTS reads(id SERIAL PRIMARY KEY,msg_id INTEGER,reader TEXT,UNIQUE(msg_id,reader))")
-  cur.execute("CREATE TABLE IF NOT EXISTS orders(id SERIAL PRIMARY KEY,customer TEXT,item TEXT,qty INTEGER,price INTEGER,total INTEGER,paid INTEGER,balance INTEGER,status TEXT,shop TEXT,date TEXT,time TEXT)")
-  cur.execute("ALTER TABLE orders ADD COLUMN IF NOT EXISTS customer TEXT")
-  cur.execute("ALTER TABLE orders ADD COLUMN IF NOT EXISTS item TEXT")
-  cur.execute("ALTER TABLE orders ADD COLUMN IF NOT EXISTS qty INTEGER")
-  cur.execute("ALTER TABLE orders ADD COLUMN IF NOT EXISTS price INTEGER")
-  cur.execute("ALTER TABLE orders ADD COLUMN IF NOT EXISTS total INTEGER")
-  cur.execute("ALTER TABLE orders ADD COLUMN IF NOT EXISTS paid INTEGER")
-  cur.execute("ALTER TABLE orders ADD COLUMN IF NOT EXISTS balance INTEGER")
-  cur.execute("ALTER TABLE orders ADD COLUMN IF NOT EXISTS status TEXT")
-  cur.execute("ALTER TABLE orders ADD COLUMN IF NOT EXISTS shop TEXT")
-  cur.execute("ALTER TABLE orders ADD COLUMN IF NOT EXISTS date TEXT")
-  cur.execute("ALTER TABLE orders ADD COLUMN IF NOT EXISTS time TEXT")
+  cur.execute("CREATE TABLE IF NOT EXISTS customers(id SERIAL PRIMARY KEY,name TEXT UNIQUE)")
+  cur.execute("CREATE TABLE IF NOT EXISTS orders(id SERIAL PRIMARY KEY,customer TEXT,item TEXT,qty INTEGER,price INTEGER,total INTEGER,paid INTEGER,balance INTEGER,status TEXT,shop TEXT,date TEXT,time TEXT,group_id TEXT)")
+  for c in ["customer TEXT","item TEXT","qty INTEGER","price INTEGER","total INTEGER","paid INTEGER","balance INTEGER","status TEXT","shop TEXT","date TEXT","time TEXT","group_id TEXT"]:
+   cur.execute("ALTER TABLE orders ADD COLUMN IF NOT EXISTS "+c)
  else:
   cur.execute("CREATE TABLE IF NOT EXISTS sales(id INTEGER PRIMARY KEY AUTOINCREMENT,shop TEXT,item TEXT,qty INTEGER,price INTEGER,date TEXT,time TEXT,client_id TEXT)")
   cur.execute("CREATE TABLE IF NOT EXISTS messages(id INTEGER PRIMARY KEY AUTOINCREMENT,sender TEXT,receiver TEXT,message TEXT,date TEXT,time TEXT)")
   cur.execute("CREATE TABLE IF NOT EXISTS reads(id INTEGER PRIMARY KEY AUTOINCREMENT,msg_id INTEGER,reader TEXT,UNIQUE(msg_id,reader))")
-  cur.execute("CREATE TABLE IF NOT EXISTS orders(id INTEGER PRIMARY KEY AUTOINCREMENT,customer TEXT,item TEXT,qty INTEGER,price INTEGER,total INTEGER,paid INTEGER,balance INTEGER,status TEXT,shop TEXT,date TEXT,time TEXT)")
-  for col in ["client_id TEXT","shop TEXT","item TEXT"]:
+  cur.execute("CREATE TABLE IF NOT EXISTS customers(id INTEGER PRIMARY KEY AUTOINCREMENT,name TEXT UNIQUE)")
+  cur.execute("CREATE TABLE IF NOT EXISTS orders(id INTEGER PRIMARY KEY AUTOINCREMENT,customer TEXT,item TEXT,qty INTEGER,price INTEGER,total INTEGER,paid INTEGER,balance INTEGER,status TEXT,shop TEXT,date TEXT,time TEXT,group_id TEXT)")
+  for col in ["client_id TEXT"]:
    try:
     cur.execute("ALTER TABLE sales ADD COLUMN "+col)
+   except Exception:
+    pass
+  for col in ["group_id TEXT"]:
+   try:
+    cur.execute("ALTER TABLE orders ADD COLUMN "+col)
    except Exception:
     pass
  if not USE_PG:
@@ -100,6 +99,13 @@ def clean_num(txt,default=0):
   return int(float(txt))
  except Exception:
   return default
+def save_customer(name):
+ name=str(name or "").strip()
+ if not name:
+  return
+ rows=q("SELECT * FROM customers WHERE name=?",(name,))
+ if not rows:
+  q("INSERT INTO customers (name) VALUES (?)",(name,))
 SHOPS={"1234":"Shop 1","5678":"Shop 2","9999":"ADMIN"}
 LOGO="<div style='text-align:center;padding:16px 10px 8px'>"
 LOGO+="<div style='width:105px;height:105px;margin:0 auto;background:#FFD700;border-radius:50%;display:flex;align-items:center;justify-content:center;border:3px solid #fff'>"
@@ -423,8 +429,6 @@ def admin():
  sales=q("SELECT * FROM sales WHERE date=? ORDER BY id DESC",(today,))
  t1=t2=0
  list1=list2=""
- sum1={}
- sum2={}
  for s in sales:
   qty=int(val(s,'qty') or 0)
   amt=qty*int(val(s,'price') or 0)
@@ -436,23 +440,13 @@ def admin():
   if str(val(s,'shop'))=="Shop 1":
    t1+=amt
    list1+=row
-   k=str(val(s,'item'))
-   sum1[k]=sum1.get(k,0)+qty
   else:
    t2+=amt
    list2+=row
-   k=str(val(s,'item'))
-   sum2[k]=sum2.get(k,0)+qty
  if list1=="":
   list1="<tr><td colspan=5>No sales yet</td></tr>"
  if list2=="":
   list2="<tr><td colspan=5>No sales yet</td></tr>"
- s1txt="".join(k+" x "+str(v)+"<br>" for k,v in sum1.items())
- s2txt="".join(k+" x "+str(v)+"<br>" for k,v in sum2.items())
- if not s1txt:
-  s1txt="Nothing sold yet"
- if not s2txt:
-  s2txt="Nothing sold yet"
  ao=q("SELECT * FROM orders ORDER BY id DESC")
  ot=sum(int(val(o,'total') or 0) for o in ao)
  op=sum(int(val(o,'paid') or 0) for o in ao)
@@ -469,8 +463,6 @@ def admin():
  page+="Made: UGX "+str(ot)+" | Paid: UGX "+str(op)+" | "
  page+="<b style='color:#d32f2f'>Balance: UGX "+str(ob)+"</b><br>"
  page+="<a href=/orders>Open Orders</a></div>"
- page+="<h3>SHOP 1 SOLD</h3><p>"+s1txt+"</p>"
- page+="<h3>SHOP 2 SOLD</h3><p>"+s2txt+"</p>"
  page+="<h3>SHOP 1 List</h3><div class=wrap><table>"+list1+"</table></div>"
  page+="<h3>SHOP 2 List</h3><div class=wrap><table>"+list2+"</table></div>"
  page+="<p style='text-align:center'>"
@@ -482,8 +474,6 @@ def admin():
  return page+OFF+NOTIF+INSTALL_JS
 @app.route("/records")
 def records():
- if "shop" not in session:
-  return redirect("/")
  if session.get("shop")!="ADMIN":
   return redirect("/shop")
  shop_filter=request.args.get("shop","Shop 1")
@@ -528,68 +518,105 @@ def records():
  page+="<p style='text-align:center'>"
  page+="<a href=/admin>Back</a> | <a href=/orders>Orders</a></p></div>"
  return page+OFF+NOTIF+INSTALL_JS
+def order_form(customer):
+ p="<form method=POST action=/orders>"
+ p+="<input type=hidden name=customer value='"+customer+"'>"
+ p+="<div id='types'>"
+ p+="<div class='type-row' style='border:1px solid #ddd;padding:10px;border-radius:12px;margin:8px 0'>"
+ p+="<b>Type 1</b>"
+ p+="<input name=item placeholder='Type name' required>"
+ p+="<input name=qty type=number placeholder='How many pieces' required>"
+ p+="<input name=price type=number placeholder='Price per piece' required>"
+ p+="</div></div>"
+ p+="<button type=button onclick='addType()' style='background:#FFD700;color:#000'>+ Add Another Type</button>"
+ p+="<input name=paid type=number placeholder='Paid now on total (0 if not paid)' value='0'>"
+ p+="<button>+ Save Order</button></form>"
+ p+="<script>let tc=1;"
+ p+="function addType(){tc++;let d=document.createElement('div');"
+ p+="d.className='type-row';"
+ p+="d.style='border:1px solid #ddd;padding:10px;border-radius:12px;margin:8px 0';"
+ p+="d.innerHTML='<b>Type '+tc+'</b>'"
+ p+="+'<input name=item placeholder=\"Type name\">'"
+ p+="+'<input name=qty type=number placeholder=\"How many pieces\">'"
+ p+="+'<input name=price type=number placeholder=\"Price per piece\">';"
+ p+="document.getElementById('types').appendChild(d);}"
+ p+="</script>"
+ return p
 @app.route("/orders",methods=["GET","POST"])
 def orders():
- if "shop" not in session:
-  return redirect("/")
  if session.get("shop")!="ADMIN":
   return redirect("/shop")
  if request.method=="POST":
   customer=request.form.get("customer","").strip()
-  item=request.form.get("item","").strip()
-  qty=clean_num(request.form.get("qty","1"),1)
-  price=clean_num(request.form.get("price","0"),0)
-  paid=clean_num(request.form.get("paid","0"),0)
-  shop=request.form.get("shop","Shop 1")
-  total=qty*price
-  balance=total-paid
-  status="PAID" if balance<=0 else ("PARTIAL" if paid>0 else "NOT PAID")
-  if balance<0:
-   balance=0
+  new_c=request.form.get("new_customer","").strip()
+  if new_c:
+   customer=new_c
+  if not customer:
+   return redirect("/orders")
+  save_customer(customer)
+  items=request.form.getlist("item")
+  if not items or not items[0].strip():
+   return redirect("/customer/"+customer)
+  qtys=request.form.getlist("qty")
+  prices=request.form.getlist("price")
+  paid_left=clean_num(request.form.get("paid","0"),0)
+  gid="ord-"+str(int(time.time()*1000))
   now=kampala_now()
-  sql="INSERT INTO orders "
-  sql+="(customer,item,qty,price,total,paid,balance,status,shop,date,time) "
-  sql+="VALUES (?,?,?,?,?,?,?,?,?,?,?)"
-  vals=(customer,item,qty,price,total,paid,balance,status,shop)
-  vals+=(now.strftime("%Y-%m-%d"),now.strftime("%H:%M"))
-  q(sql,vals)
-  return redirect("/orders")
+  for i in range(len(items)):
+   item=items[i].strip()
+   if not item:
+    continue
+   qty=clean_num(qtys[i] if i<len(qtys) else "1",1)
+   price=clean_num(prices[i] if i<len(prices) else "0",0)
+   if qty<=0 or price<=0:
+    continue
+   total=qty*price
+   paid=min(paid_left,total)
+   paid_left-=paid
+   balance=total-paid
+   status="PAID" if balance<=0 else ("PARTIAL" if paid>0 else "NOT PAID")
+   sql="INSERT INTO orders "
+   sql+="(customer,item,qty,price,total,paid,balance,status,shop,date,time,group_id) "
+   sql+="VALUES (?,?,?,?,?,?,?,?,?,?,?,?)"
+   vals=(customer,item,qty,price,total,paid,balance,status,"ADMIN")
+   vals+=(now.strftime("%Y-%m-%d"),now.strftime("%H:%M"),gid)
+   q(sql,vals)
+  return redirect("/customer/"+customer)
+ cust_rows=q("SELECT * FROM customers ORDER BY name")
+ names=[]
+ for r in cust_rows:
+  names.append(str(val(r,'name')))
  ao=q("SELECT * FROM orders ORDER BY id DESC")
+ for o in ao:
+  n=str(val(o,'customer'))
+  if n and n not in names:
+   names.append(n)
+   save_customer(n)
  to=sum(int(val(o,'total') or 0) for o in ao)
  tp=sum(int(val(o,'paid') or 0) for o in ao)
  tb=sum(int(val(o,'balance') or 0) for o in ao)
  rows=""
- for o in ao:
-  rows+="<tr><td>"+str(val(o,'date'))+"</td>"
-  rows+="<td><a href=/customer/"+str(val(o,'customer'))+">"
-  rows+=str(val(o,'customer'))+"</a><br>"+str(val(o,'shop'))+"</td>"
-  rows+="<td>"+str(val(o,'item'))+"<br>"
-  rows+=str(val(o,'qty'))+" x "+str(val(o,'price'))+"</td>"
-  rows+="<td>UGX "+str(val(o,'total'))+"</td>"
-  rows+="<td>UGX "+str(val(o,'paid'))+"</td>"
-  rows+="<td><b>UGX "+str(val(o,'balance'))+"</b></td>"
-  rows+="<td>"+str(val(o,'status'))+"</td>"
-  rows+="<td><a href=/order-pay/"+str(val(o,'id'))+">Add Payment</a><br>"
-  rows+="<a class=del href=/order-delete/"+str(val(o,'id'))+">Delete</a></td></tr>"
+ for n in sorted(names):
+  co=[o for o in ao if str(val(o,'customer'))==n]
+  bal=sum(int(val(o,'balance') or 0) for o in co)
+  rows+="<tr><td><a href=/customer/"+n+">"+n+"</a></td>"
+  rows+="<td><b>UGX "+str(bal)+"</b></td>"
+  rows+="<td><a href=/customer/"+n+">Open</a></td></tr>"
  if rows=="":
-  rows="<tr><td colspan=8>No orders yet</td></tr>"
+  rows="<tr><td colspan=3>No customers yet</td></tr>"
  page=header("ORDERS")+topbar("ADMIN")+NET+bell_box("ADMIN")
  page+="<div class=card><h2>ORDERS - ADMIN ONLY</h2>"
  page+="<p style='text-align:center'>"
  page+="<b>Made: UGX "+str(to)+"</b><br>"
  page+="<b>Paid: UGX "+str(tp)+"</b><br>"
  page+="<b style='color:#d32f2f'>Balance: UGX "+str(tb)+"</b></p>"
- page+="<h3>Add New Order</h3><form method=POST>"
- page+="<input name=customer placeholder='Customer' required>"
- page+="<input name=item placeholder='Item' required>"
- page+="<input name=qty type=number placeholder='Qty' required>"
- page+="<input name=price type=number placeholder='Price per pc' required>"
- page+="<input name=paid type=number placeholder='Paid now' value='0'>"
- page+="<select name=shop><option>Shop 1</option><option>Shop 2</option></select>"
- page+="<button>+ Save Order</button></form>"
- page+="<h3>All Orders</h3><div class=wrap><table>"
- page+="<tr><th>Date</th><th>Customer</th><th>Item</th><th>Total</th>"
- page+="<th>Paid</th><th>Balance</th><th>Status</th><th></th></tr>"
+ page+="<h3>Add New Customer</h3>"
+ page+="<form method=POST action=/orders>"
+ page+="<input name=new_customer placeholder='New customer name' required>"
+ page+="<button>+ Add Customer</button></form>"
+ page+="<h3>Saved Customers - Tap To Open</h3>"
+ page+="<div class=wrap><table>"
+ page+="<tr><th>Customer</th><th>Balance</th><th></th></tr>"
  page+=rows+"</table></div>"
  page+="<p style='text-align:center'><a href=/admin>Back</a></p></div>"
  return page+OFF+NOTIF+INSTALL_JS
@@ -597,87 +624,99 @@ def orders():
 def customer_view(name):
  if session.get("shop")!="ADMIN":
   return redirect("/shop")
- co=q("SELECT * FROM orders WHERE customer=? ORDER BY id DESC",(name,))
+ save_customer(name)
+ co=q("SELECT * FROM orders WHERE customer=? ORDER BY id ASC",(name,))
  total=sum(int(val(o,'total') or 0) for o in co)
  paid=sum(int(val(o,'paid') or 0) for o in co)
  balance=sum(int(val(o,'balance') or 0) for o in co)
- rows=""
- ct="HEAVEN CLASS FASHIONS - "+name+"\n"
+ from collections import OrderedDict
+ groups=OrderedDict()
  for o in co:
-  rows+="<tr><td>"+str(val(o,'date'))+"</td>"
-  rows+="<td>"+str(val(o,'item'))+"<br>"
-  rows+=str(val(o,'qty'))+" x "+str(val(o,'price'))+"</td>"
-  rows+="<td>UGX "+str(val(o,'total'))+"</td>"
-  rows+="<td>UGX "+str(val(o,'paid'))+"</td>"
-  rows+="<td><b>UGX "+str(val(o,'balance'))+"</b></td>"
-  rows+="<td>"+str(val(o,'status'))+"</td></tr>"
-  ct+=str(val(o,'date'))+" - "+str(val(o,'item'))+" - "
-  ct+=str(val(o,'qty'))+" x "+str(val(o,'price'))
-  ct+=" = "+str(val(o,'total'))
-  ct+=" | Paid "+str(val(o,'paid'))
-  ct+=" | Bal "+str(val(o,'balance'))+"\n"
- ct+="Total: "+str(total)+" | Paid: "+str(paid)
- ct+=" | Balance: "+str(balance)+"\n---\n"
- ct+="Thank you, Heaven Class Fashions"
- if rows=="":
-  rows="<tr><td colspan=6>No orders</td></tr>"
+  gid=str(val(o,'group_id') or ("old-"+str(val(o,'id'))))
+  if gid not in groups:
+   groups[gid]=[]
+  groups[gid].append(o)
  page=header(name)+topbar("ADMIN")+NET
  page+="<div class=card><h2>"+name+"</h2>"
  page+="<p style='text-align:center'>"
  page+="<b>Total: UGX "+str(total)+"</b><br>"
  page+="<b>Paid: UGX "+str(paid)+"</b><br>"
- page+="<b style='color:#d32f2f;font-size:18px'>"
+ page+="<b style='color:#d32f2f;font-size:20px'>"
  page+="TOTAL BALANCE: UGX "+str(balance)+"</b></p>"
+ page+="<h3>Add Payment</h3>"
+ page+="<form method=POST action=/customer-pay/"+name+">"
+ page+="<input name=amount type=number placeholder='How much did she pay?' required>"
+ page+="<button style='background:#1ABC9C'>+ Add Payment - Subtract Oldest First</button></form>"
+ ct="HEAVEN CLASS FASHIONS - "+name+"\n"
+ num=0
+ for gid,items in groups.items():
+  num+=1
+  gt=sum(int(val(o,'total') or 0) for o in items)
+  gp=sum(int(val(o,'paid') or 0) for o in items)
+  gb=sum(int(val(o,'balance') or 0) for o in items)
+  st="PAID" if gb<=0 else ("PARTIAL" if gp>0 else "NOT PAID")
+  d=str(val(items[0],'date'))
+  page+="<div style='border:2px solid #0f1663;border-radius:14px;padding:12px;margin:12px 0'>"
+  page+="<b>ORDER "+str(num)+" - "+d+" - "+st+"</b> "
+  page+="<a class=del href=/order-group-delete/"+gid+"?customer="+name+">Delete</a>"
+  page+="<div class=wrap><table>"
+  page+="<tr><th>Type</th><th>Pieces</th><th>Price</th><th>Total</th></tr>"
+  ct+="\nORDER "+str(num)+" - "+d+"\n"
+  for o in items:
+   page+="<tr><td>"+str(val(o,'item'))+"</td>"
+   page+="<td>"+str(val(o,'qty'))+"</td>"
+   page+="<td>"+str(val(o,'price'))+"</td>"
+   page+="<td>UGX "+str(val(o,'total'))+"</td></tr>"
+   ct+=str(val(o,'item'))+" - "+str(val(o,'qty'))
+   ct+=" x "+str(val(o,'price'))+" = "+str(val(o,'total'))+"\n"
+  page+="</table></div>"
+  page+="<p><b>Order Total: UGX "+str(gt)+"</b><br>"
+  page+="Paid: UGX "+str(gp)+"<br>"
+  page+="<b style='color:#d32f2f'>Order Balance: UGX "+str(gb)+"</b></p></div>"
+  ct+="Order Total: "+str(gt)+" | Paid: "+str(gp)+" | Balance: "+str(gb)+"\n"
+ if not groups:
+  page+="<p style='text-align:center'>No orders yet</p>"
+ ct+="\nTOTAL BALANCE: "+str(balance)+"\n---\nThank you, Heaven Class Fashions"
  page+="<h3>Copy To WhatsApp</h3>"
- page+="<textarea id='hcf-copy' style='width:100%;height:140px;padding:12px'>"
+ page+="<textarea id='hcf-copy' style='width:100%;height:160px;padding:12px'>"
  page+=ct+"</textarea>"
  page+="<button onclick=\"let t=document.getElementById('hcf-copy');"
  page+="t.select();document.execCommand('copy');alert('Copied')\" "
  page+="style='background:#1ABC9C'>Copy All</button>"
- page+="<h3>All Orders For This Customer</h3>"
- page+="<div class=wrap><table>"
- page+="<tr><th>Date</th><th>Item</th><th>Total</th>"
- page+="<th>Paid</th><th>Balance</th><th>Status</th></tr>"
- page+=rows+"</table></div>"
  page+="<h3>Add New Order For "+name+"</h3>"
- page+="<form method=POST action=/orders>"
- page+="<input type=hidden name=customer value='"+name+"'>"
- page+="<input name=item placeholder='Item' required>"
- page+="<input name=qty type=number placeholder='Qty' required>"
- page+="<input name=price type=number placeholder='Price' required>"
- page+="<input name=paid type=number placeholder='Paid now' value='0'>"
- page+="<select name=shop><option>Shop 1</option><option>Shop 2</option></select>"
- page+="<button>+ Add New Order</button></form>"
- page+="<p style='text-align:center'><a href=/orders>Back</a></p></div>"
+ page+=order_form(name)
+ page+="<p style='text-align:center'><a href=/orders>Back To Customers</a></p></div>"
  return page+OFF+NOTIF+INSTALL_JS
-@app.route("/order-pay/<int:oid>",methods=["GET","POST"])
-def order_pay(oid):
+@app.route("/customer-pay/<name>",methods=["POST"])
+def customer_pay(name):
  if session.get("shop")!="ADMIN":
   return redirect("/shop")
- rows=q("SELECT * FROM orders WHERE id=?",(oid,))
- if not rows:
-  return redirect("/orders")
- o=rows[0]
- if request.method=="POST":
-  add=clean_num(request.form.get("add_paid","0"),0)
-  np=int(val(o,'paid') or 0)+add
-  nb=int(val(o,'total') or 0)-np
+ amount=clean_num(request.form.get("amount","0"),0)
+ rows=q("SELECT * FROM orders WHERE customer=? AND balance>0 ORDER BY id ASC",(name,))
+ left=amount
+ for o in rows:
+  if left<=0:
+   break
+  bal=int(val(o,'balance') or 0)
+  pay=min(left,bal)
+  left-=pay
+  np=int(val(o,'paid') or 0)+pay
+  nb=bal-pay
   st="PAID" if nb<=0 else "PARTIAL"
-  if nb<0:
-   nb=0
-  q("UPDATE orders SET paid=?,balance=?,status=? WHERE id=?",(np,nb,st,oid))
-  return redirect("/orders")
- page=header("ADD PAYMENT")+"<div class=card><h2>Add Payment</h2>"
- page+="<p style='text-align:center'>"
- page+="<b>"+str(val(o,'customer'))+"</b> - "+str(val(o,'item'))+"<br>"
- page+="Total: UGX "+str(val(o,'total'))+" | "
- page+="Paid: UGX "+str(val(o,'paid'))+" | "
- page+="Balance: UGX "+str(val(o,'balance'))+"</p>"
- page+="<form method=POST>"
- page+="<input name=add_paid type=number placeholder='Amount paying now' required>"
- page+="<button>Save Payment</button></form>"
- page+="<p style='text-align:center'><a href=/orders>Back</a></p></div>"
- return page
+  q("UPDATE orders SET paid=?,balance=?,status=? WHERE id=?",(np,nb,st,val(o,'id')))
+ return redirect("/customer/"+name)
+@app.route("/order-group-delete/<gid>")
+def order_group_delete(gid):
+ if session.get("shop")!="ADMIN":
+  return redirect("/shop")
+ name=request.args.get("customer","")
+ if gid.startswith("old-"):
+  q("DELETE FROM orders WHERE id=?",(gid[4:],))
+ else:
+  q("DELETE FROM orders WHERE group_id=?",(gid,))
+ if name:
+  return redirect("/customer/"+name)
+ return redirect("/orders")
 @app.route("/order-delete/<int:oid>")
 def order_delete(oid):
  if session.get("shop")!="ADMIN":
