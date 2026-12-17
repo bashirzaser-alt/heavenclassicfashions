@@ -55,12 +55,16 @@ def init_db():
   cur.execute("CREATE TABLE IF NOT EXISTS orders(id SERIAL PRIMARY KEY,customer TEXT,item TEXT,qty INTEGER,price INTEGER,total INTEGER,paid INTEGER,balance INTEGER,status TEXT,shop TEXT,date TEXT,time TEXT,group_id TEXT)")
   for c in ["customer TEXT","item TEXT","qty INTEGER","price INTEGER","total INTEGER","paid INTEGER","balance INTEGER","status TEXT","shop TEXT","date TEXT","time TEXT","group_id TEXT"]:
    cur.execute("ALTER TABLE orders ADD COLUMN IF NOT EXISTS "+c)
+  cur.execute("CREATE TABLE IF NOT EXISTS credits(id SERIAL PRIMARY KEY,customer TEXT,amount INTEGER,note TEXT,date TEXT,time TEXT)")
+  for c in ["customer TEXT","amount INTEGER","note TEXT","date TEXT","time TEXT"]:
+   cur.execute("ALTER TABLE credits ADD COLUMN IF NOT EXISTS "+c)
  else:
   cur.execute("CREATE TABLE IF NOT EXISTS sales(id INTEGER PRIMARY KEY AUTOINCREMENT,shop TEXT,item TEXT,qty INTEGER,price INTEGER,date TEXT,time TEXT,client_id TEXT)")
   cur.execute("CREATE TABLE IF NOT EXISTS messages(id INTEGER PRIMARY KEY AUTOINCREMENT,sender TEXT,receiver TEXT,message TEXT,date TEXT,time TEXT)")
   cur.execute("CREATE TABLE IF NOT EXISTS reads(id INTEGER PRIMARY KEY AUTOINCREMENT,msg_id INTEGER,reader TEXT,UNIQUE(msg_id,reader))")
   cur.execute("CREATE TABLE IF NOT EXISTS customers(id INTEGER PRIMARY KEY AUTOINCREMENT,name TEXT UNIQUE)")
   cur.execute("CREATE TABLE IF NOT EXISTS orders(id INTEGER PRIMARY KEY AUTOINCREMENT,customer TEXT,item TEXT,qty INTEGER,price INTEGER,total INTEGER,paid INTEGER,balance INTEGER,status TEXT,shop TEXT,date TEXT,time TEXT,group_id TEXT)")
+  cur.execute("CREATE TABLE IF NOT EXISTS credits(id INTEGER PRIMARY KEY AUTOINCREMENT,customer TEXT,amount INTEGER,note TEXT,date TEXT,time TEXT)")
   for col in ["client_id TEXT"]:
    try:
     cur.execute("ALTER TABLE sales ADD COLUMN "+col)
@@ -451,6 +455,8 @@ def admin():
  ot=sum(int(val(o,'total') or 0) for o in ao)
  op=sum(int(val(o,'paid') or 0) for o in ao)
  ob=sum(int(val(o,'balance') or 0) for o in ao)
+ cr=q("SELECT * FROM credits ORDER BY id DESC")
+ ct=sum(int(val(c,'amount') or 0) for c in cr)
  page=header("ADMIN")+topbar("ADMIN")+NET+bell_box("ADMIN")
  page+="<div class=card><h2>Admin - Boss Only</h2>"
  page+="<p style='text-align:center'>Today: "+today+"</p>"
@@ -463,12 +469,17 @@ def admin():
  page+="Made: UGX "+str(ot)+" | Paid: UGX "+str(op)+" | "
  page+="<b style='color:#d32f2f'>Balance: UGX "+str(ob)+"</b><br>"
  page+="<a href=/orders>Open Orders</a></div>"
+ page+="<div style='background:#e8f5e9;border-radius:12px;"
+ page+="padding:12px;text-align:center;margin:10px 0'><b>CREDITS</b><br>"
+ page+="Total Credits: <b>UGX "+str(ct)+"</b><br>"
+ page+="<a href=/credits>Open Credits</a></div>"
  page+="<h3>SHOP 1 List</h3><div class=wrap><table>"+list1+"</table></div>"
  page+="<h3>SHOP 2 List</h3><div class=wrap><table>"+list2+"</table></div>"
  page+="<p style='text-align:center'>"
  page+="<a href=/messages>Messages</a> | "
  page+="<a href=/records>Records</a> | "
  page+="<a href=/orders>Orders</a> | "
+ page+="<a href=/credits>Credits</a> | "
  page+="<a href=/send-report>Send Monthly Report</a> | "
  page+="<a href=/logout>Logout</a></p></div>"
  return page+OFF+NOTIF+INSTALL_JS
@@ -516,7 +527,7 @@ def records():
    page+="<td>UGX "+str(amt)+"</td></tr>"
   page+="</table></div>"
  page+="<p style='text-align:center'>"
- page+="<a href=/admin>Back</a> | <a href=/orders>Orders</a></p></div>"
+ page+="<a href=/admin>Back</a> | <a href=/orders>Orders</a> | <a href=/credits>Credits</a></p></div>"
  return page+OFF+NOTIF+INSTALL_JS
 def order_form(customer):
  p="<form method=POST action=/orders>"
@@ -610,6 +621,7 @@ def orders():
  page+="<b>Made: UGX "+str(to)+"</b><br>"
  page+="<b>Paid: UGX "+str(tp)+"</b><br>"
  page+="<b style='color:#d32f2f'>Balance: UGX "+str(tb)+"</b></p>"
+ page+="<p style='text-align:center'><a href=/credits>CREDITS</a></p>"
  page+="<h3>Add New Customer</h3>"
  page+="<form method=POST action=/orders>"
  page+="<input name=new_customer placeholder='New customer name' required>"
@@ -618,7 +630,7 @@ def orders():
  page+="<div class=wrap><table>"
  page+="<tr><th>Customer</th><th>Balance</th><th></th></tr>"
  page+=rows+"</table></div>"
- page+="<p style='text-align:center'><a href=/admin>Back</a></p></div>"
+ page+="<p style='text-align:center'><a href=/admin>Back</a> | <a href=/credits>Credits</a></p></div>"
  return page+OFF+NOTIF+INSTALL_JS
 @app.route("/customer/<name>")
 def customer_view(name):
@@ -685,7 +697,7 @@ def customer_view(name):
  page+="style='background:#1ABC9C'>Copy All</button>"
  page+="<h3>Add New Order For "+name+"</h3>"
  page+=order_form(name)
- page+="<p style='text-align:center'><a href=/orders>Back To Customers</a></p></div>"
+ page+="<p style='text-align:center'><a href=/orders>Back To Customers</a> | <a href=/credits>Credits</a></p></div>"
  return page+OFF+NOTIF+INSTALL_JS
 @app.route("/customer-pay/<name>",methods=["POST"])
 def customer_pay(name):
@@ -717,6 +729,76 @@ def order_group_delete(gid):
  if name:
   return redirect("/customer/"+name)
  return redirect("/orders")
+@app.route("/credits",methods=["GET","POST"])
+def credits():
+ if session.get("shop")!="ADMIN":
+  return redirect("/shop")
+ if request.method=="POST":
+  customer=request.form.get("customer","").strip()
+  amount=clean_num(request.form.get("amount","0"),0)
+  note=request.form.get("note","").strip()
+  if customer and amount>0:
+   save_customer(customer)
+   now=kampala_now()
+   sql="INSERT INTO credits (customer,amount,note,date,time) "
+   sql+="VALUES (?,?,?,?,?)"
+   vals=(customer,amount,note)
+   vals+=(now.strftime("%Y-%m-%d"),now.strftime("%H:%M"))
+   q(sql,vals)
+  return redirect("/credits")
+ cr=q("SELECT * FROM credits ORDER BY id DESC")
+ total=sum(int(val(c,'amount') or 0) for c in cr)
+ cust_rows=q("SELECT * FROM customers ORDER BY name")
+ page=header("CREDITS")+topbar("ADMIN")+NET+bell_box("ADMIN")
+ page+="<div class=card><h2>CREDITS - ADMIN ONLY</h2>"
+ page+="<p style='text-align:center'>"
+ page+="<b style='color:#d32f2f;font-size:20px'>"
+ page+="TOTAL CREDITS: UGX "+str(total)+"</b></p>"
+ page+="<h3>Add Credit</h3>"
+ page+="<form method=POST>"
+ page+="<input name=customer list='custlist' placeholder='Customer name' required>"
+ page+="<datalist id='custlist'>"
+ for r in cust_rows:
+  page+="<option value='"+str(val(r,'name'))+"'>"
+ page+="</datalist>"
+ page+="<input name=amount type=number placeholder='Credit amount UGX' required>"
+ page+="<input name=note placeholder='Reason / Note'>"
+ page+="<button>+ Add Credit</button></form>"
+ page+="<h3>All Credits</h3>"
+ if not cr:
+  page+="<p style='text-align:center'>No credits yet</p>"
+ for c in cr:
+  page+="<div style='border:2px solid #1ABC9C;border-radius:14px;padding:12px;margin:12px 0'>"
+  page+="<b>"+str(val(c,'customer'))+"</b> "
+  page+="<a class=del href=/credit-delete/"+str(val(c,'id'))+">Delete</a><br>"
+  page+="<small>"+str(val(c,'date'))+" "+str(val(c,'time'))+"</small><br>"
+  page+="<b style='font-size:18px'>UGX "+str(val(c,'amount'))+"</b><br>"
+  page+=str(val(c,'note'))+"<br>"
+  page+="<form method=POST action=/credit-reduce/"+str(val(c,'id'))+">"
+  page+="<input name=amount type=number placeholder='Amount taken / cleared'>"
+  page+="<button style='background:#1ABC9C'>Subtract From Credit</button></form>"
+  page+="</div>"
+ page+="<p style='text-align:center'><a href=/admin>Back</a> | <a href=/orders>Orders</a></p></div>"
+ return page+OFF+NOTIF+INSTALL_JS
+@app.route("/credit-delete/<int:cid>")
+def credit_delete(cid):
+ if session.get("shop")!="ADMIN":
+  return redirect("/shop")
+ q("DELETE FROM credits WHERE id=?",(cid,))
+ return redirect("/credits")
+@app.route("/credit-reduce/<int:cid>",methods=["POST"])
+def credit_reduce(cid):
+ if session.get("shop")!="ADMIN":
+  return redirect("/shop")
+ amount=clean_num(request.form.get("amount","0"),0)
+ rows=q("SELECT * FROM credits WHERE id=?",(cid,))
+ if rows and amount>0:
+  left=int(val(rows[0],'amount') or 0)-amount
+  if left<=0:
+   q("DELETE FROM credits WHERE id=?",(cid,))
+  else:
+   q("UPDATE credits SET amount=? WHERE id=?",(left,cid))
+ return redirect("/credits")
 @app.route("/order-delete/<int:oid>")
 def order_delete(oid):
  if session.get("shop")!="ADMIN":
