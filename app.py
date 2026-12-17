@@ -113,20 +113,21 @@ def topbar(me):
  mc=len(msgs)
  pc=len(pics)
  total=mc+pc
- b1=""
- if mc>0:
-  b1="<span style='position:absolute;top:-6px;right:-6px;background:red;color:white;font-size:11px;padding:2px 6px;border-radius:50%'>"+str(mc)+"</span>"
- b2=""
- if pc>0:
-  b2="<span style='position:absolute;top:-6px;right:-6px;background:red;color:white;font-size:11px;padding:2px 6px;border-radius:50%'>"+str(pc)+"</span>"
- b3=""
+ badge=""
  if total>0:
-  b3="<span style='position:absolute;top:-6px;right:-6px;background:red;color:white;font-size:11px;padding:2px 6px;border-radius:50%'>"+str(total)+"</span>"
- t="<div style='background:#0f1663;display:flex;justify-content:space-around;align-items:center;padding:12px 5px;position:sticky;top:0;z-index:99'>"
- t+="<a href=/shop style='color:white;font-size:18px'>HOME</a>"
- t+="<a href=/messages style='color:white;font-size:18px;position:relative'>MSG"+b1+"</a>"
- t+="<a href=/messages style='color:white;font-size:18px;position:relative'>PHOTO"+b2+"</a>"
- t+="<a href=/messages style='color:white;font-size:18px;position:relative'>BELL"+b3+"</a>"
+  num=str(total)
+  if total>9:
+   num="9+"
+  badge="<span style='position:absolute;top:-8px;right:-10px;background:#ff0000;color:white;font-size:12px;font-weight:bold;padding:3px 7px;border-radius:50%'>"+num+"</span>"
+ home="<span style='font-size:26px;color:white'>H</span>"
+ mess="<span style='position:relative;display:inline-block;width:34px;height:34px;background:black;border-radius:50%;text-align:center;line-height:34px;color:white;font-size:20px;font-weight:bold'>M</span>"
+ cam="<span style='font-size:26px;color:white'>C</span>"
+ bell="<span style='font-size:26px;color:white'>B</span>"
+ t="<div style='background:#0f1663;display:flex;justify-content:space-around;align-items:center;padding:14px 5px;position:sticky;top:0;z-index:99'>"
+ t+="<a href=/shop>"+home+"</a>"
+ t+="<a href=/messages style='position:relative'>"+mess+badge+"</a>"
+ t+="<a href=/messages>"+cam+"</a>"
+ t+="<a href=/messages>"+bell+"</a>"
  t+="</div>"
  return t
 @app.route("/icon.svg")
@@ -211,7 +212,7 @@ def login():
  p+="<form method=POST>"
  p+="<input name=code placeholder='Enter Shop Code' required>"
  p+="<button>Login</button></form>"
- p+="<p style='text-align:center;font-size:12px'>Shop 1:1234 | Shop 2:5678 | Admin:9999</p></div>"
+ p+="</div>"
  return header("HEAVEN CLASS FASHIONS")+p+OFF+NOTIF+INSTALL_JS
 def send_monthly_report():
  now=kampala_now()
@@ -524,7 +525,7 @@ def orders():
  page+="<b>Paid: UGX "+str(tp)+"</b><br>"
  page+="<b style='color:#d32f2f'>Balance: UGX "+str(tb)+"</b></p>"
  page+="<h3>Add New Order</h3><form method=POST>"
- page+="<input name=customer placeholder='Customer - e.g. Mum Rahim' required>"
+ page+="<input name=customer placeholder='Customer' required>"
  page+="<input name=item placeholder='Item' required>"
  page+="<input name=qty type=number placeholder='Qty' required>"
  page+="<input name=price type=number placeholder='Price per pc' required>"
@@ -625,111 +626,6 @@ def order_delete(oid):
   return redirect("/shop")
  q("DELETE FROM orders WHERE id=?",(oid,))
  return redirect("/orders")
-def msg_preview(me):
- if me!="ADMIN":
-  msgs=q("SELECT * FROM messages WHERE sender='ADMIN' AND (receiver=? OR receiver='ALL') ORDER BY id DESC LIMIT 5",(me,))
-  if not msgs:
-   h="<div style='background:#fff3cd;padding:12px;border-radius:12px;margin-bottom:12px;text-align:center'>"
-   h+="<b>Messages</b><br><small>No new</small><br><a href=/messages>Open Messages</a></div>"
-   return h
-  last=msgs[0]
-  h="<div style='background:#fff3cd;padding:12px;border-radius:12px;margin-bottom:12px'>"
-  h+="<b>"+str(len(msgs))+" new</b><br>"
-  h+="<div style='background:white;padding:10px;border-radius:10px'>"
-  h+=str(last["sender"])+"<br>"+str(last["message"])[:80]+"</div>"
-  h+="<a href=/messages>Open - Show More</a></div>"
-  return h
- html=""
- for shopname in ["Shop 1","Shop 2"]:
-  msgs=q("SELECT * FROM messages WHERE sender=? ORDER BY id DESC LIMIT 5",(shopname,))
-  if not msgs:
-   html+="<div style='background:#eef1ff;padding:12px;border-radius:12px;margin-bottom:12px;text-align:center'>"
-   html+="<b>"+shopname+" No messages</b></div>"
-  else:
-   last=msgs[0]
-   html+="<div style='background:#eef1ff;padding:12px;border-radius:12px;margin-bottom:12px'>"
-   html+="<b>"+shopname+" "+str(len(msgs))+" new</b><br>"
-   html+="<div style='background:white;padding:10px;border-radius:10px'>"
-   html+=str(last["sender"])+"<br>"+str(last["message"])[:80]+"</div>"
-   html+="<a href=/messages>Open</a></div>"
- return html
-def photo_preview(me):
- if me!="ADMIN":
-  pics=q("SELECT * FROM photos WHERE shop=? ORDER BY id DESC LIMIT 5",(me,))
-  if pics:
-   h="<div style='background:#e8f5e9;padding:12px;border-radius:12px;margin-bottom:12px;text-align:center'>"
-   h+="<b>"+str(len(pics))+" photo(s) available</b><br><a href=/messages>View in Messages</a></div>"
-   return h
-  return ""
- html=""
- for shopname in ["Shop 1","Shop 2"]:
-  pics=q("SELECT * FROM photos WHERE shop=? ORDER BY id DESC LIMIT 5",(shopname,))
-  if not pics:
-   html+="<div style='background:#e8f5e9;padding:12px;border-radius:12px;margin-bottom:12px;text-align:center'>"
-   html+="<b>"+shopname+" - No photos</b></div>"
-  else:
-   html+="<div style='background:#e8f5e9;padding:12px;border-radius:12px;margin-bottom:12px;text-align:center'>"
-   html+="<b>"+shopname+" - "+str(len(pics))+" photo(s) available</b><br><a href=/messages>View</a></div>"
- return html
-def whatsapp_box(me):
- if me=="ADMIN":
-  return msg_preview(me)+photo_preview(me)
- html=msg_preview(me)+photo_preview(me)
- html+="<form method=POST action=/send-whatsapp"
- html+=" enctype=multipart/form-data"
- html+=" style='background:white;padding:8px;border-radius:30px'>"
- html+="<input id='hcf-msg' name=message"
- html+=" placeholder='Type message...'"
- html+=" style='flex:1;border:none;outline:none;padding:12px;background:#f0f0f0'>"
- html+="<input type=file id=camInput name=photo"
- html+=" accept='image/*' capture='environment' style='display:none'>"
- html+="<label for=camInput"
- html+=" style='width:48px;height:48px;background:#e8f5e9;border-radius:50%'>CAM</label>"
- html+="<button type=submit"
- html+=" style='width:48px;height:48px;border-radius:50%;font-size:20px'>SEND</button>"
- html+="</form>"
- html+="<div id='hcf-prev' style='display:none;text-align:center'>"
- html+="<img id='hcf-prev-img' style='width:100%;border-radius:12px'>"
- html+="<p>Photo ready - press SEND</p></div>"
- html+="<script>"
- html+="document.getElementById('camInput').addEventListener('change',function(e){"
- html+="let f=e.target.files[0];if(!f)return;"
- html+="document.getElementById('hcf-prev-img').src=URL.createObjectURL(f);"
- html+="document.getElementById('hcf-prev').style.display='block';"
- html+="});"
- html+="</script>"
- return html
-@app.route("/send-whatsapp",methods=["POST"])
-def send_whatsapp():
- if "shop" not in session:
-  return redirect("/")
- if session["shop"]=="ADMIN":
-  return redirect("/admin")
- me=session["shop"]
- now=kampala_now()
- d=now.strftime("%Y-%m-%d")
- tm=now.strftime("%H:%M")
- msg=request.form.get("message","").strip()
- if msg!="":
-  q("INSERT INTO messages (sender,receiver,message,date,time) VALUES (?,?,?,?,?)",(me,"ADMIN",msg,d,tm))
- f=request.files.get("photo")
- if f and f.filename!="":
-  data=f.read()
-  if len(data)<=5000000:
-   b64=base64.b64encode(data).decode()
-   mime=f.mimetype or "image/jpeg"
-   img="data:"+mime+";base64,"+b64
-   cap=msg if msg!="" else "Photo"
-   q("INSERT INTO photos (shop,caption,image,date,time) VALUES (?,?,?,?,?)",(me,cap,img,d,tm))
- return redirect("/shop")
-@app.route("/delete-photo/<int:photo_id>")
-def delete_photo(photo_id):
- if "shop" not in session:
-  return redirect("/")
- q("DELETE FROM photos WHERE id=?",(photo_id,))
- if session["shop"]=="ADMIN":
-  return redirect("/admin")
- return redirect("/shop")
 @app.route("/messages",methods=["GET","POST"])
 def messages():
  if "shop" not in session:
@@ -737,14 +633,29 @@ def messages():
  me=session["shop"]
  if request.method=="POST":
   msg=request.form.get("message","").strip()
+  now=kampala_now()
+  d=now.strftime("%Y-%m-%d")
+  tm=now.strftime("%H:%M")
+  if me=="ADMIN":
+   recv=request.form.get("receiver","ALL")
+  else:
+   recv="ADMIN"
   if msg!="":
-   now=kampala_now()
-   if me=="ADMIN":
-    recv=request.form.get("receiver","ALL")
-   else:
-    recv="ADMIN"
-   q("INSERT INTO messages (sender,receiver,message,date,time) VALUES (?,?,?,?,?)",(me,recv,msg,now.strftime("%Y-%m-%d"),now.strftime("%H:%M")))
-   return redirect("/messages")
+   q("INSERT INTO messages (sender,receiver,message,date,time) VALUES (?,?,?,?,?)",(me,recv,msg,d,tm))
+  f=request.files.get("photo")
+  if f and f.filename!="":
+   data=f.read()
+   if len(data)<=5000000:
+    b64=base64.b64encode(data).decode()
+    mime=f.mimetype or "image/jpeg"
+    img="data:"+mime+";base64,"+b64
+    cap=msg if msg!="" else "Photo"
+    q("INSERT INTO photos (shop,caption,image,date,time) VALUES (?,?,?,?,?)",(me,cap,img,d,tm))
+    q("INSERT INTO messages (sender,receiver,message,date,time) VALUES (?,?,?,?,?)",(me,recv,"PHOTO:"+img,d,tm))
+  aud=request.form.get("audio_data","")
+  if aud!="":
+   q("INSERT INTO messages (sender,receiver,message,date,time) VALUES (?,?,?,?,?)",(me,recv,"VOICE:"+aud,d,tm))
+  return redirect("/messages")
  if me=="ADMIN":
   all_msgs=q("SELECT * FROM messages ORDER BY id DESC")
   all_photos=q("SELECT * FROM photos ORDER BY id DESC")
@@ -752,55 +663,57 @@ def messages():
   all_msgs=q("SELECT * FROM messages WHERE sender=? OR receiver=? OR receiver='ALL' ORDER BY id DESC",(me,me))
   all_photos=q("SELECT * FROM photos WHERE shop=? ORDER BY id DESC",(me,))
  html=""
+ def show_msg(m):
+  s0=str(m["sender"])
+  d0=str(m["date"])
+  t0=str(m["time"])
+  txt=str(m["message"])
+  h="<div class='msg'><b>"+s0+"</b>"
+  h+="<br><small>"+d0+" "+t0+"</small><br>"
+  if txt.startswith("VOICE:"):
+   h+="<audio controls src='"+txt[6:]+"' style='width:100%'></audio></div>"
+  elif txt.startswith("PHOTO:"):
+   h+="<img src=\""+txt[6:]+"\" style='width:100%;border-radius:10px'></div>"
+  else:
+   h+=txt+"</div>"
+  return h
  if all_msgs:
-  m0=all_msgs[0]
-  s0=str(m0["sender"])
-  d0=str(m0["date"])
-  t0=str(m0["time"])
-  txt0=str(m0["message"])
-  html+="<div class='msg'><b>"+s0+"</b>"
-  html+="<br><small>"+d0+" "+t0+"</small>"
-  html+="<br>"+txt0+"</div>"
+  html+=show_msg(all_msgs[0])
   for m in all_msgs[1:]:
-   sm=str(m["sender"])
-   dm=str(m["date"])
-   tm2=str(m["time"])
-   txtm=str(m["message"])
-   html+="<div class='msg hcf-msg-item' style='display:none'>"
-   html+="<b>"+sm+"</b>"
-   html+="<br><small>"+dm+" "+tm2+"</small>"
-   html+="<br>"+txtm+"</div>"
+   one=show_msg(m)
+   one=one.replace("class='msg'","class='msg hcf-msg-item' style='display:none'")
+   html+=one
   if len(all_msgs)>1:
    html+="<button onclick=\"document.querySelectorAll('.hcf-msg-item').forEach(e=>e.style.display='block');this.style.display='none'\""
    html+=" style='background:#fff3cd;color:#000'>Show More</button>"
- if all_photos:
-  html+="<div style='background:#e8f5e9;padding:12px;border-radius:12px;margin:12px 0;text-align:center'>"
-  html+="<b>"+str(len(all_photos))+" photo(s) available</b><br>"
-  html+="<button onclick=\"document.getElementById('hcf-all-photos').style.display='block';this.style.display='none'\" style='background:#0f1663;color:white'>Show Photos</button></div>"
-  html+="<div id='hcf-all-photos' style='display:none'>"
-  for p in all_photos:
-   pid=p["id"]
-   cap=str(p["caption"])
-   img=str(p["image"])
-   html+="<div style='background:white;padding:8px;border-radius:10px;margin-top:8px'>"
-   html+="<b>"+cap+"</b><br>"
-   html+="<img src=\""+img+"\" style='width:100%;border-radius:10px'><br>"
-   html+="<a class=del href=/delete-photo/"+str(pid)+">Delete Photo</a></div>"
-  html+="</div>"
  if html=="":
   html="<p>No messages yet</p>"
  page=header("MESSAGES")+topbar(me)+NET+bell_box(me)
  page+="<div class=card><h2>Messages</h2>"
- page+="<form method=POST>"
- page+="<input name=message placeholder='Type message...' required>"
+ page+="<form id=hcf-msg-form method=POST enctype=multipart/form-data style='display:flex;align-items:center;gap:8px;background:white;padding:8px;border-radius:30px'>"
+ page+="<input type=file id=cam1 name=photo accept='image/*' capture='environment' style='display:none'>"
+ page+="<label for=cam1 style='font-size:26px'>CAM</label>"
+ page+="<input type=file id=gal1 name=photo accept='image/*' style='display:none'>"
+ page+="<label for=gal1 style='font-size:26px'>GAL</label>"
+ page+="<button type=button id=micBtn style='width:44px;background:white;color:#0f1663;font-size:18px'>MIC</button>"
+ page+="<input type=hidden id=audio_data name=audio_data value=''>"
  if me=="ADMIN":
-  page+="<select name=receiver>"
-  page+="<option value='ALL'>ALL Shops</option>"
-  page+="<option value='Shop 1'>Shop 1</option>"
-  page+="<option value='Shop 2'>Shop 2</option>"
-  page+="</select>"
- page+="<button>Send Message</button></form><hr>"
- page+=html
+  page+="<select name=receiver style='width:90px'><option value='ALL'>ALL</option><option value='Shop 1'>Shop 1</option><option value='Shop 2'>Shop 2</option></select>"
+ page+="<input name=message placeholder='Message' style='flex:1;border:none;outline:none;background:#f0f0f0;padding:12px;border-radius:20px'>"
+ page+="<button style='width:48px;background:#0f1663;border-radius:50%;font-size:16px'>SEND</button>"
+ page+="</form>"
+ page+="<div id='hcf-prev' style='display:none;text-align:center'>"
+ page+="<img id='hcf-prev-img' style='width:100%;border-radius:12px'>"
+ page+="<p id='hcf-prev-txt'>Photo ready - press SEND</p></div>"
+ page+="<script>"
+ page+="function hcfPrev(id){document.getElementById(id).addEventListener('change',function(e){let f=e.target.files[0];if(!f)return;document.getElementById('hcf-prev-img').src=URL.createObjectURL(f);document.getElementById('hcf-prev').style.display='block';});}"
+ page+="hcfPrev('cam1');hcfPrev('gal1');"
+ page+="let rec=null;let chunks=[];let isRec=false;"
+ page+="document.getElementById('micBtn').addEventListener('click',async function(){"
+ page+="if(!isRec){try{let stream=await navigator.mediaDevices.getUserMedia({audio:true});rec=new MediaRecorder(stream);chunks=[];rec.ondataavailable=e=>chunks.push(e.data);rec.onstop=async()=>{let blob=new Blob(chunks,{type:'audio/webm'});let r=new FileReader();r.onload=()=>{document.getElementById('audio_data').value=r.result;document.getElementById('hcf-prev').style.display='block';document.getElementById('hcf-prev-txt').innerText='Voice ready - press SEND';};r.readAsDataURL(blob);};rec.start();isRec=true;this.innerText='STOP';}catch(e){alert('Allow mic');}}"
+ page+="else{rec.stop();isRec=false;this.innerText='MIC';}});"
+ page+="</script>"
+ page+="<hr>"+html
  if me=="ADMIN":
   back="/admin"
  else:
@@ -809,6 +722,14 @@ def messages():
  page+="<script>setTimeout(function(){location.reload()},30000)</script>"
  page+=OFF+NOTIF+INSTALL_JS
  return page
+@app.route("/delete-photo/<int:photo_id>")
+def delete_photo(photo_id):
+ if "shop" not in session:
+  return redirect("/")
+ q("DELETE FROM photos WHERE id=?",(photo_id,))
+ if session["shop"]=="ADMIN":
+  return redirect("/admin")
+ return redirect("/shop")
 with app.app_context():
  init_db()
 if __name__=="__main__":
