@@ -59,6 +59,14 @@ def q(sql,params=()):
   db.commit()
  cur.close()
  return []
+def clean_num(txt,default=0):
+ txt=str(txt or "").replace(",","").replace(" ","").strip()
+ if not txt:
+  return default
+ try:
+  return int(float(txt))
+ except Exception:
+  return default
 SHOPS={"1234":"Shop 1","5678":"Shop 2","9999":"ADMIN"}
 LOGO="<div style='text-align:center;padding:16px 10px 8px'>"
 LOGO+="<div style='width:105px;height:105px;margin:0 auto;background:#FFD700;border-radius:50%;display:flex;align-items:center;justify-content:center;border:3px solid #fff'>"
@@ -138,9 +146,7 @@ def icon_svg():
  return Response(svg,mimetype="image/svg+xml")
 @app.route("/sw.js")
 def sw_js():
- js="self.addEventListener('install',e=>{self.skipWaiting()});"
- js+="self.addEventListener('activate',e=>{self.clients.claim()});"
- js+="self.addEventListener('fetch',e=>{});"
+ js="self.addEventListener('install',e=>{self.skipWaiting()});self.addEventListener('activate',e=>{self.clients.claim()});self.addEventListener('fetch',e=>{});"
  return Response(js,mimetype="application/javascript")
 @app.route("/manifest.json")
 def manifest():
@@ -168,8 +174,8 @@ def api_sync():
   try:
    shop=s.get("shop") or session["shop"]
    item=str(s.get("item","")).strip()
-   qty=int(s.get("qty",1) or 1)
-   price=int(s.get("price",0) or 0)
+   qty=clean_num(s.get("qty",1),1)
+   price=clean_num(s.get("price",0),0)
    date=s.get("date") or kampala_now().strftime("%Y-%m-%d")
    tm=s.get("time") or kampala_now().strftime("%H:%M")
    cid=s.get("client_id") or "x"
@@ -191,11 +197,9 @@ def login():
    if session["shop"]=="ADMIN":
     return redirect("/admin")
    return redirect("/shop")
-  p2=header("WELCOME")
-  p2+="<div class=card><h2>Wrong code</h2><p style='text-align:center'><a href=/>Try Again</a></p></div>"
+  p2=header("WELCOME")+"<div class=card><h2>Wrong code</h2><p style='text-align:center'><a href=/>Try Again</a></p></div>"
   return p2
- p="<div class=card><h2>Welcome Back</h2>"
- p+="<p style='text-align:center'>HEAVEN CLASS FASHIONS</p>"
+ p="<div class=card><h2>Welcome Back</h2><p style='text-align:center'>HEAVEN CLASS FASHIONS</p>"
  p+=INSTALL_BTN
  p+="<form method=POST><input name=code placeholder='Enter Shop Code' required><button>Login</button></form></div>"
  return header("HEAVEN CLASS FASHIONS")+p+OFF+NOTIF+INSTALL_JS
@@ -253,8 +257,10 @@ def shop():
  today=kampala_now().strftime("%Y-%m-%d")
  if request.method=="POST":
   item=request.form.get("item","").strip()
-  qty=int(request.form.get("qty",1) or 1)
-  price=int(request.form.get("price",0) or 0)
+  qty=clean_num(request.form.get("qty","1"),1)
+  price=clean_num(request.form.get("price","0"),0)
+  if not item or price<=0 or qty<=0:
+   return redirect("/shop")
   tm=kampala_now().strftime("%H:%M")
   cid=shop_name+"-"+today+"-"+tm+"-"+item+"-"+str(qty)+"-"+str(price)+"-"+str(datetime.now().timestamp())
   q("INSERT INTO sales (shop,item,qty,price,date,time,client_id) VALUES (?,?,?,?,?,?,?)",(shop_name,item,qty,price,today,tm,cid))
@@ -374,9 +380,9 @@ def orders():
  if request.method=="POST":
   customer=request.form.get("customer","").strip()
   item=request.form.get("item","").strip()
-  qty=int(request.form.get("qty",1) or 1)
-  price=int(request.form.get("price",0) or 0)
-  paid=int(request.form.get("paid",0) or 0)
+  qty=clean_num(request.form.get("qty","1"),1)
+  price=clean_num(request.form.get("price","0"),0)
+  paid=clean_num(request.form.get("paid","0"),0)
   shop=request.form.get("shop","Shop 1")
   total=qty*price
   balance=total-paid
@@ -437,7 +443,6 @@ def customer_view(name):
  page+="<input name=qty type=number placeholder='Qty' required><input name=price type=number placeholder='Price' required>"
  page+="<input name=paid type=number placeholder='Paid now' value='0'><select name=shop><option>Shop 1</option><option>Shop 2</option></select>"
  page+="<button>+ Add New Order - Balance Adds Automatically</button></form>"
- page+="<p style='text-align:center'>Old Balance UGX "+str(balance)+" + new = new total automatically.</p>"
  page+="<p style='text-align:center'><a href=/orders>Back</a></p></div>"
  return page+OFF+NOTIF+INSTALL_JS
 @app.route("/order-pay/<int:oid>",methods=["GET","POST"])
@@ -449,7 +454,7 @@ def order_pay(oid):
   return redirect("/orders")
  o=o[0]
  if request.method=="POST":
-  add=int(request.form.get("add_paid",0) or 0)
+  add=clean_num(request.form.get("add_paid","0"),0)
   np=int(o["paid"] or 0)+add
   nb=int(o["total"] or 0)-np
   st="PAID" if nb<=0 else "PARTIAL"
@@ -490,56 +495,11 @@ def messages():
  else:
   all_msgs=q("SELECT * FROM messages WHERE sender=? OR receiver=? OR receiver='ALL' ORDER BY id DESC",(me,me))
  for m in all_msgs:
-  try:
+  exists=q("SELECT * FROM reads WHERE msg_id=? AND reader=?",(m["id"],me))
+  if not exists:
    q("INSERT INTO reads (msg_id,reader) VALUES (?,?)",(m["id"],me))
-  except Exception:
-   pass
  html=""
  def show_msg(m):
   txt=str(m["message"])
   h="<div class='msg' style='background:#f7f7f7;padding:12px;border-radius:12px;margin:10px 0'><b>"+str(m["sender"])+"</b>"
-  h+="<br><small>"+str(m["date"])+" "+str(m["time"])+"</small><br>"
-  if txt.startswith("VOICE:"):
-   h+="<audio controls src='"+txt[6:]+"' style='width:100%'></audio></div>"
-  else:
-   h+=txt+"</div>"
-  return h
- if all_msgs:
-  html+=show_msg(all_msgs[0])
-  for m in all_msgs[1:]:
-   one=show_msg(m)
-   one=one.replace("class='msg'","class='msg hcf-msg-item' style='display:none'")
-   html+=one
-  if len(all_msgs)>1:
-   html+="<button onclick=\"document.querySelectorAll('.hcf-msg-item').forEach(e=>e.style.display='block');this.style.display='none'\" style='background:#fff3cd;color:#000'>Show More</button>"
- if html=="":
-  html="<p>No messages yet</p>"
- page=header("MESSAGES")+topbar(me)+NET
- page+="<div class=card><h2>Messages</h2>"
- page+="<form id=hcf-msg-form method=POST style='display:flex;align-items:center;gap:8px;background:white;padding:8px;border-radius:30px'>"
- page+="<button type=button id=micBtn style='width:44px;background:white;color:#0f1663;font-size:18px;border:1px solid #ddd'>MIC</button>"
- page+="<input type=hidden id=audio_data name=audio_data value=''>"
- if me=="ADMIN":
-  page+="<select name=receiver style='width:90px'><option value='ALL'>ALL</option><option value='Shop 1'>Shop 1</option><option value='Shop 2'>Shop 2</option></select>"
- page+="<input name=message placeholder='Message' style='flex:1;border:none;outline:none;background:#f0f0f0;padding:12px;border-radius:20px'>"
- page+="<button style='width:48px;background:#0f1663;border-radius:50%;font-size:16px'>SEND</button></form>"
- page+="<div id='hcf-prev' style='display:none;text-align:center'><p id='hcf-prev-txt'>Voice ready - press SEND</p></div>"
- page+="<script>"
- page+="let rec=null;let chunks=[];let isRec=false;"
- page+="document.getElementById('micBtn').addEventListener('click',async function(){"
- page+="if(!isRec){try{let stream=await navigator.mediaDevices.getUserMedia({audio:true});"
- page+="rec=new MediaRecorder(stream);chunks=[];rec.ondataavailable=e=>chunks.push(e.data);"
- page+="rec.onstop=async()=>{let blob=new Blob(chunks,{type:'audio/webm'});let r=new FileReader();"
- page+="r.onload=()=>{document.getElementById('audio_data').value=r.result;document.getElementById('hcf-prev').style.display='block';};r.readAsDataURL(blob);};"
- page+="rec.start();isRec=true;this.innerText='STOP';}catch(e){alert('Allow mic');}}"
- page+="else{rec.stop();isRec=false;this.innerText='MIC';}});"
- page+="</script><hr>"+html
- back="/admin" if me=="ADMIN" else "/shop"
- page+="<p><a href="+back+">Back</a> | <a href=/logout>Logout</a></p></div>"
- page+="<script>setTimeout(function(){location.reload()},300000)</script>"
- return page+OFF+NOTIF+INSTALL_JS
-with app.app_context():
- init_db()
-if __name__=="__main__":
- port=int(os.environ.get("PORT",5000))
- app.run(host="0.0.0.0",port=port)
+  h+="<br>
