@@ -127,6 +127,31 @@ SMALL_BTN=(
 "font-weight:800;padding:7px 18px;"
 "border:1px solid #FFD700;border-radius:99px;"
 "font-size:13px;width:auto")
+CLOCK="""
+<div style='text-align:center;margin:12px 0;
+background:linear-gradient(135deg,#07113d,#2a0a4a);
+color:#FFD700;border-radius:18px;padding:12px;
+box-shadow:0 12px 25px rgba(0,0,0,.3)'>
+<div style='font-size:11px;letter-spacing:3px;
+color:white;font-weight:800'>KAMPALA TIME</div>
+<div id='hcf-clock' style='font-size:34px;
+font-weight:900;letter-spacing:2px'>--:--:--</div>
+<div id='hcf-date' style='color:white;
+font-size:13px;font-weight:700'></div></div>
+<script>
+function hcfClock(){
+let n=new Date();
+let p=x=>String(x).padStart(2,'0');
+let e=document.getElementById('hcf-clock');
+if(e)e.innerText=p(n.getHours())+':'+
+p(n.getMinutes())+':'+p(n.getSeconds());
+let d=document.getElementById('hcf-date');
+if(d)d.innerText=n.toLocaleDateString('en-GB',
+{weekday:'long',day:'numeric',
+month:'long',year:'numeric'})}
+hcfClock();
+setInterval(hcfClock,1000);
+</script>"""
 def nav_bar():
  s=("flex:1;text-align:center;padding:11px 0;"
  "font-weight:900;color:#07113d;text-decoration:none;"
@@ -428,7 +453,7 @@ def login():
  if session.get("shop"):
   return redirect("/shop")
  page=header("LOGIN")+NET
- page+="<div class=card>"+BIG_LOGO
+ page+="<div class=card>"+BIG_LOGO+CLOCK
  page+="<form method=POST>"
  page+="<input name=pin type=password "
  page+="inputmode=numeric "
@@ -590,7 +615,7 @@ def shop():
   rows="<tr><td colspan=5>No sales yet</td></tr>"
  page=header(shop_name)+topbar(shop_name)
  page+=NET+bell_box(shop_name)
- page+="<div class=card>"+SMALL_LOGO
+ page+="<div class=card>"+SMALL_LOGO+CLOCK
  page+="<h2>"+shop_name+"</h2>"
  page+="<p style='text-align:center'>"+today+"</p>"
  page+="<p style='text-align:center'><b>Today: UGX "
@@ -700,7 +725,7 @@ def admin():
  ct=sum(int(val(c,'amount') or 0) for c in credits)
  page=header("ADMIN")+topbar("ADMIN")
  page+=nav_bar()+NET+bell_box("ADMIN")
- page+="<div class=card>"+BIG_LOGO
+ page+="<div class=card>"+BIG_LOGO+CLOCK
  page+="<p style='text-align:center'>Today: "+today+"</p>"
  page+="<div style='background:linear-gradient(135deg,#07113d,#2a0a4a);"
  page+="color:white;border-radius:20px;padding:16px;text-align:center;"
@@ -890,7 +915,7 @@ def orders():
  if rows=="":
   rows="<tr><td colspan=4>No customers yet</td></tr>"
  page=header("ORDERS")+topbar("ADMIN")+NET+bell_box("ADMIN")
- page+="<div class=card>"+SMALL_LOGO+"<h2>ORDERS - ADMIN ONLY</h2>"
+ page+="<div class=card>"+SMALL_LOGO+CLOCK+"<h2>ORDERS - ADMIN ONLY</h2>"
  page+="<p style='text-align:center'><b>Made: UGX "+fmt(to)+"</b><br>"
  page+="<b>Paid: UGX "+fmt(tp)+"</b><br>"
  page+="<b style='color:#d32f2f'>Balance: UGX "+fmt(tb)+"</b></p>"
@@ -925,11 +950,7 @@ def customer_view(name):
  page+="<p style='text-align:center'><b>Total: UGX "+fmt(total)+"</b><br>"
  page+="<b>Paid: UGX "+fmt(paid)+"</b><br>"
  page+="<b style='color:#d32f2f;font-size:20px'>TOTAL BALANCE: UGX "
- page+=fmt(balance)+"</b></p>"
- page+="<form method=POST action='/customer-merge/"+u(name)+"'>"
- page+="<input name=target placeholder='Merge into correct name'>"
- page+="<button style='background:#FF9800'>"
- page+="Merge This Customer Into That Name</button></form>"
+ page+=fmt(balance)+"</b></p>"+CLOCK
  page+="<h3>Add Payment</h3>"
  page+="<form method=POST action='/customer-pay/"+u(name)+"'>"
  page+="<input name=amount type=number "
@@ -998,18 +1019,6 @@ def customer_pay(name):
   q("UPDATE orders SET paid=%s,balance=%s,status=%s WHERE id=%s",
     (np,nb,st,val(o,'id')))
  return redirect("/customer/"+u(name))
-@app.route("/customer-merge/<name>",methods=["POST"])
-def customer_merge(name):
- if session.get("shop")!="ADMIN":
-  return redirect("/shop")
- target=request.form.get("target","").strip()
- if target and target!=name:
-  save_customer(target)
-  q("UPDATE orders SET customer=%s WHERE customer=%s",(target,name))
-  q("UPDATE credits SET customer=%s WHERE customer=%s",(target,name))
-  q("DELETE FROM customers WHERE name=%s",(name,))
-  return redirect("/customer/"+u(target))
- return redirect("/customer/"+u(name))
 @app.route("/customer-delete/<name>")
 def customer_delete(name):
  if session.get("shop")!="ADMIN":
@@ -1044,7 +1053,7 @@ def credits():
  cr=q("SELECT * FROM credits ORDER BY id DESC")
  total=sum(int(val(c,'amount') or 0) for c in cr)
  page=header("CREDITS")+topbar("ADMIN")+NET+bell_box("ADMIN")
- page+="<div class=card>"+SMALL_LOGO+"<h2>CREDITS - ADMIN ONLY</h2>"
+ page+="<div class=card>"+SMALL_LOGO+CLOCK+"<h2>CREDITS - ADMIN ONLY</h2>"
  page+="<p style='text-align:center'>"
  page+="<b style='color:#d32f2f;font-size:20px'>TOTAL CREDITS: UGX "
  page+=fmt(total)+"</b></p>"
@@ -1191,7 +1200,7 @@ def messages():
  if html=="":
   html="<p style='text-align:center'>No messages yet</p>"
  page=header("MESSAGES")+NET
- page+="<div class=card>"+SMALL_LOGO
+ page+="<div class=card>"+SMALL_LOGO+CLOCK
  page+="<h2 style='margin:4px 0 12px'>Messages</h2>"
  page+="<div id='recBar' style='display:none;align-items:center;gap:10px;"
  page+="background:#fff;padding:10px 14px;border-radius:28px;"
