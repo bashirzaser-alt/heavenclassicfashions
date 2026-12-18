@@ -19,6 +19,8 @@ def fmt(n):
   return f"{int(n or 0):,}"
  except:
   return str(n)
+def u(name):
+ return urllib.parse.quote(str(name),safe='')
 def get_conn():
  url=os.environ.get("DATABASE_URL","")
  if url.startswith("postgres://"):
@@ -840,7 +842,7 @@ def orders():
   save_customer(customer)
   items=request.form.getlist("item")
   if not items or not items[0].strip():
-   return redirect("/customer/"+customer)
+   return redirect("/customer/"+u(customer))
   qtys=request.form.getlist("qty")
   prices=request.form.getlist("price")
   paid_left=clean_num(request.form.get("paid","0"),0)
@@ -864,7 +866,7 @@ def orders():
    sql+="VALUES (%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s)"
    q(sql,(customer,item,qty,price,total,paid,balance,status,"ADMIN",
     now.strftime("%Y-%m-%d"),now.strftime("%H:%M"),gid))
-  return redirect("/customer/"+customer)
+  return redirect("/customer/"+u(customer))
  names=[]
  for r in q("SELECT * FROM customers ORDER BY name"):
   names.append(str(val(r,'name')))
@@ -880,11 +882,13 @@ def orders():
  rows=""
  for n in sorted(names):
   bal=sum(int(val(o,'balance') or 0) for o in ao if str(val(o,'customer'))==n)
-  rows+="<tr><td><a href=/customer/"+n+">"+n+"</a></td>"
+  rows+="<tr><td><a href='/customer/"+u(n)+"'>"+n+"</a></td>"
   rows+="<td><b>UGX "+fmt(bal)+"</b></td>"
-  rows+="<td><a href=/customer/"+n+">Open</a></td></tr>"
+  rows+="<td><a href='/customer/"+u(n)+"'>Open</a></td>"
+  rows+="<td><a class=del href='/customer-delete/"+u(n)+"' "
+  rows+="onclick=\"return confirm('Delete "+n+" and all orders?')\">Delete</a></td></tr>"
  if rows=="":
-  rows="<tr><td colspan=3>No customers yet</td></tr>"
+  rows="<tr><td colspan=4>No customers yet</td></tr>"
  page=header("ORDERS")+topbar("ADMIN")+NET+bell_box("ADMIN")
  page+="<div class=card>"+SMALL_LOGO+"<h2>ORDERS - ADMIN ONLY</h2>"
  page+="<p style='text-align:center'><b>Made: UGX "+fmt(to)+"</b><br>"
@@ -897,7 +901,7 @@ def orders():
  page+="<button>+ Add Customer</button></form>"
  page+="<h3>Saved Customers</h3>"
  page+="<div class=wrap><table><tr><th>Customer</th>"
- page+="<th>Balance</th><th></th></tr>"+rows+"</table></div>"
+ page+="<th>Balance</th><th></th><th></th></tr>"+rows+"</table></div>"
  page+="<p style='text-align:center'><a href=/admin>Back Home</a></p></div>"
  page+=INSTALL_JS
  page+=OFF
@@ -922,16 +926,12 @@ def customer_view(name):
  page+="<b>Paid: UGX "+fmt(paid)+"</b><br>"
  page+="<b style='color:#d32f2f;font-size:20px'>TOTAL BALANCE: UGX "
  page+=fmt(balance)+"</b></p>"
- page+="<form method=POST action=/customer-merge/"+name+">"
- page+="<input name=target placeholder='Merge into correct name e.g. Maama'>"
+ page+="<form method=POST action='/customer-merge/"+u(name)+"'>"
+ page+="<input name=target placeholder='Merge into correct name'>"
  page+="<button style='background:#FF9800'>"
  page+="Merge This Customer Into That Name</button></form>"
- page+="<p style='text-align:center'>"
- page+="<a class=del href=/customer-delete/"+name
- page+=" onclick=\"return confirm('Delete this customer and all orders?')\">"
- page+="Delete This Customer</a></p>"
  page+="<h3>Add Payment</h3>"
- page+="<form method=POST action=/customer-pay/"+name+">"
+ page+="<form method=POST action='/customer-pay/"+u(name)+"'>"
  page+="<input name=amount type=number "
  page+="placeholder='How much did she pay?' required>"
  page+="<button style='background:#1ABC9C'>"
@@ -948,8 +948,8 @@ def customer_view(name):
   page+="<div style='border:2px solid #16247c;border-radius:18px;"
   page+="padding:13px;margin:12px 0;background:rgba(255,255,255,.65)'>"
   page+="<b>ORDER "+str(num)+" - "+d+" - "+st+"</b> "
-  page+="<a class=del href=/order-group-delete/"+gid
-  page+="?customer="+name+">Delete</a>"
+  page+="<a class=del href='/order-group-delete/"+gid
+  page+="?customer="+u(name)+"'>Delete</a>"
   page+="<div class=wrap><table><tr><th>Type</th><th>Pieces</th>"
   page+="<th>Price</th><th>Total</th></tr>"
   ct+="\nORDER "+str(num)+" - "+d+"\n"
@@ -997,7 +997,7 @@ def customer_pay(name):
   st="PAID" if nb<=0 else "PARTIAL"
   q("UPDATE orders SET paid=%s,balance=%s,status=%s WHERE id=%s",
     (np,nb,st,val(o,'id')))
- return redirect("/customer/"+name)
+ return redirect("/customer/"+u(name))
 @app.route("/customer-merge/<name>",methods=["POST"])
 def customer_merge(name):
  if session.get("shop")!="ADMIN":
@@ -1008,14 +1008,13 @@ def customer_merge(name):
   q("UPDATE orders SET customer=%s WHERE customer=%s",(target,name))
   q("UPDATE credits SET customer=%s WHERE customer=%s",(target,name))
   q("DELETE FROM customers WHERE name=%s",(name,))
-  return redirect("/customer/"+target)
- return redirect("/customer/"+name)
+  return redirect("/customer/"+u(target))
+ return redirect("/customer/"+u(name))
 @app.route("/customer-delete/<name>")
 def customer_delete(name):
  if session.get("shop")!="ADMIN":
   return redirect("/shop")
  q("DELETE FROM orders WHERE customer=%s",(name,))
- q("DELETE FROM credits WHERE customer=%s",(name,))
  q("DELETE FROM customers WHERE name=%s",(name,))
  return redirect("/orders")
 @app.route("/order-group-delete/<gid>")
@@ -1027,7 +1026,7 @@ def order_group_delete(gid):
   q("DELETE FROM orders WHERE id=%s",(gid[4:],))
  else:
   q("DELETE FROM orders WHERE group_id=%s",(gid,))
- return redirect("/customer/"+name if name else "/orders")
+ return redirect("/customer/"+u(name) if name else "/orders")
 @app.route("/credits",methods=["GET","POST"])
 def credits():
  if session.get("shop")!="ADMIN":
@@ -1037,7 +1036,6 @@ def credits():
   amount=clean_num(request.form.get("amount","0"),0)
   note=request.form.get("note","").strip()
   if customer and amount>0:
-   save_customer(customer)
    now=kampala_now()
    sql="INSERT INTO credits (customer,amount,note,date,time) "
    sql+="VALUES (%s,%s,%s,%s,%s)"
@@ -1052,11 +1050,7 @@ def credits():
  page+=fmt(total)+"</b></p>"
  page+="<a href=/orders style='"+GOLD_BTN+"'>Open Orders</a>"
  page+="<h3>Add Credit</h3><form method=POST>"
- page+="<input name=customer list='custlist' "
- page+="placeholder='Customer name' required><datalist id='custlist'>"
- for r in q("SELECT * FROM customers ORDER BY name"):
-  page+="<option value='"+str(val(r,'name'))+"'>"
- page+="</datalist>"
+ page+="<input name=customer placeholder='Customer name' required>"
  page+="<input name=amount type=number placeholder='Credit amount UGX' required>"
  page+="<input name=note placeholder='Reason / Note'>"
  page+="<button>+ Add Credit</button></form><h3>All Credits</h3>"
