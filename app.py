@@ -14,6 +14,11 @@ def show_error(e):
  return "<pre>"+traceback.format_exc()+"</pre>",500
 def kampala_now():
  return datetime.now(timezone.utc)+timedelta(hours=3)
+def fmt(n):
+ try:
+  return f"{int(n or 0):,}"
+ except:
+  return str(n)
 def get_conn():
  url=os.environ.get("DATABASE_URL","")
  if url.startswith("postgres://"):
@@ -449,11 +454,11 @@ def monthly_text(mstr,mname):
    t2+=amt
   text+=str(val(s,'date'))+" - "+str(val(s,'shop'))
   text+=" - "+str(val(s,'item'))
-  text+=" - "+str(qty)+" x "+str(price)
-  text+=" = "+str(amt)+" UGX\n"
- text+="\nShop 1 Total: "+str(t1)+" UGX\n"
- text+="Shop 2 Total: "+str(t2)+" UGX\n"
- text+="GRAND TOTAL: "+str(total)+" UGX"
+  text+=" - "+str(qty)+" x "+fmt(price)
+  text+=" = "+fmt(amt)+" UGX\n"
+ text+="\nShop 1 Total: "+fmt(t1)+" UGX\n"
+ text+="Shop 2 Total: "+fmt(t2)+" UGX\n"
+ text+="GRAND TOTAL: "+fmt(total)+" UGX"
  return text,total,t1,t2,len(sales)
 def email_report(mstr,mname):
  text,total,t1,t2,count=monthly_text(mstr,mname)
@@ -576,7 +581,7 @@ def shop():
   rows+="<tr><td>"+str(val(s,'time'))+"</td>"
   rows+="<td>"+str(val(s,'item'))+"</td>"
   rows+="<td>"+str(qty)+"</td>"
-  rows+="<td>UGX "+str(amt)+"</td>"
+  rows+="<td>UGX "+fmt(amt)+"</td>"
   rows+="<td><a class=del href=/delete/"
   rows+=str(val(s,'id'))+">Delete</a></td></tr>"
  if rows=="":
@@ -587,7 +592,7 @@ def shop():
  page+="<h2>"+shop_name+"</h2>"
  page+="<p style='text-align:center'>"+today+"</p>"
  page+="<p style='text-align:center'><b>Today: UGX "
- page+=str(total)+"</b></p>"
+ page+=fmt(total)+"</b></p>"
  page+="<form id=hcf-sale-form method=POST>"
  page+="<input id=hcf-item name=item "
  page+="placeholder='Item name' required>"
@@ -676,7 +681,7 @@ def admin():
   row="<tr><td>"+str(val(s,'time'))+"</td>"
   row+="<td>"+str(val(s,'item'))+"</td>"
   row+="<td>"+str(qty)+"</td>"
-  row+="<td>UGX "+str(amt)+"</td>"
+  row+="<td>UGX "+fmt(amt)+"</td>"
   row+="<td><a class=del href=/delete/"
   row+=str(val(s,'id'))+">Delete</a></td></tr>"
   if str(val(s,'shop'))=="Shop 1":
@@ -698,21 +703,21 @@ def admin():
  page+="<div style='background:linear-gradient(135deg,#07113d,#2a0a4a);"
  page+="color:white;border-radius:20px;padding:16px;text-align:center;"
  page+="box-shadow:0 15px 30px rgba(0,0,0,.3)'>"
- page+="Shop 1: <b style='color:#FFD700'>UGX "+str(t1)+"</b><br>"
- page+="Shop 2: <b style='color:#FFD700'>UGX "+str(t2)+"</b><br>"
+ page+="Shop 1: <b style='color:#FFD700'>UGX "+fmt(t1)+"</b><br>"
+ page+="Shop 2: <b style='color:#FFD700'>UGX "+fmt(t2)+"</b><br>"
  page+="<span style='font-size:20px'>Grand: "
- page+="<b style='color:#FFD700'>UGX "+str(t1+t2)+"</b></span></div>"
+ page+="<b style='color:#FFD700'>UGX "+fmt(t1+t2)+"</b></span></div>"
  page+=shop_list_html("SHOP 1 List",rows1,"more1")
  page+=shop_list_html("SHOP 2 List",rows2,"more2")
  page+="<div style='background:linear-gradient(135deg,#FFF8E7,#FFEFC2);"
  page+="border-radius:20px;padding:16px;text-align:center;margin:16px 0'>"
- page+="<b>ORDERS</b><br>Made: UGX "+str(ot)
- page+=" | Paid: UGX "+str(op)
- page+=" | <b style='color:#d32f2f'>Balance: UGX "+str(ob)+"</b>"
+ page+="<b>ORDERS</b><br>Made: UGX "+fmt(ot)
+ page+=" | Paid: UGX "+fmt(op)
+ page+=" | <b style='color:#d32f2f'>Balance: UGX "+fmt(ob)+"</b>"
  page+="<a href=/orders style='"+GOLD_BTN+"'>Open Orders</a></div>"
  page+="<div style='background:linear-gradient(135deg,#e8fff2,#c9f7dc);"
  page+="border-radius:20px;padding:16px;text-align:center;margin:16px 0'>"
- page+="<b>CREDITS</b><br>Total Credits: <b>UGX "+str(ct)+"</b>"
+ page+="<b>CREDITS</b><br>Total Credits: <b>UGX "+fmt(ct)+"</b>"
  page+="<a href=/credits style='"+GOLD_BTN+"'>Open Credits</a></div>"
  page+="<p style='text-align:center'><a href=/logout>Logout</a></p></div>"
  page+=INSTALL_JS
@@ -747,9 +752,9 @@ def records():
  page+="<div style='background:linear-gradient(135deg,#07113d,#2a0a4a);"
  page+="color:white;border-radius:20px;padding:16px;text-align:center'>"
  page+="<b style='color:#FFD700'>MONTHLY REPORT - LIVE</b><br>"
- page+=mname+"<br>S1: UGX "+str(mt1)+" | S2: UGX "+str(mt2)+"<br>"
+ page+=mname+"<br>S1: UGX "+fmt(mt1)+" | S2: UGX "+fmt(mt2)+"<br>"
  page+="<span style='font-size:20px'>Grand: "
- page+="<b style='color:#FFD700'>UGX "+str(mtotal)+"</b></span><br>"
+ page+="<b style='color:#FFD700'>UGX "+fmt(mtotal)+"</b></span><br>"
  page+="<small>Updates every sale, all month</small></div>"
  page+="<textarea id='report' style='height:150px'>"+text+"</textarea>"
  page+="<a href='"+wa+"' target='_blank' "
@@ -763,7 +768,7 @@ def records():
  page+="t.select();document.execCommand('copy');alert('Copied')\" "
  page+="style='background:#1ABC9C'>Copy Report</button>"
  page+="<p style='text-align:center'><b>"+short
- page+=" TOTAL THIS MONTH: UGX "+str(month_total)+"</b></p>"
+ page+=" TOTAL THIS MONTH: UGX "+fmt(month_total)+"</b></p>"
  page+="<h3>Daily Totals</h3>"
  if not by_date:
   page+="<p style='text-align:center'>No records this month</p>"
@@ -773,14 +778,14 @@ def records():
    day_total+=int(val(s,'qty') or 0)*int(val(s,'price') or 0)
   page+="<div style='display:flex;justify-content:space-between;"
   page+="background:#FFF3CD;padding:11px;border-radius:12px;margin:6px 0'>"
-  page+="<span>"+d+"</span><b>UGX "+str(day_total)+"</b></div>"
+  page+="<span>"+d+"</span><b>UGX "+fmt(day_total)+"</b></div>"
  for d,items in by_date.items():
   day_total=0
   for s in items:
    day_total+=int(val(s,'qty') or 0)*int(val(s,'price') or 0)
   page+="<h3 style='background:linear-gradient(135deg,#16247c,#07113d);"
   page+="color:#FFD700;padding:11px;border-radius:12px'>"
-  page+=d+" - DAILY TOTAL: UGX "+str(day_total)+"</h3>"
+  page+=d+" - DAILY TOTAL: UGX "+fmt(day_total)+"</h3>"
   page+="<div class=wrap><table><tr><th>Time</th>"
   page+="<th>Item</th><th>Qty</th><th>Total</th></tr>"
   for s in items:
@@ -788,7 +793,7 @@ def records():
    page+="<tr><td>"+str(val(s,'time'))+"</td>"
    page+="<td>"+str(val(s,'item'))+"</td>"
    page+="<td>"+str(val(s,'qty'))+"</td>"
-   page+="<td>UGX "+str(amt)+"</td></tr>"
+   page+="<td>UGX "+fmt(amt)+"</td></tr>"
   page+="</table></div>"
  page+="<p style='text-align:center'><a href=/admin>Back Home</a></p></div>"
  page+=INSTALL_JS
@@ -876,15 +881,15 @@ def orders():
  for n in sorted(names):
   bal=sum(int(val(o,'balance') or 0) for o in ao if str(val(o,'customer'))==n)
   rows+="<tr><td><a href=/customer/"+n+">"+n+"</a></td>"
-  rows+="<td><b>UGX "+str(bal)+"</b></td>"
+  rows+="<td><b>UGX "+fmt(bal)+"</b></td>"
   rows+="<td><a href=/customer/"+n+">Open</a></td></tr>"
  if rows=="":
   rows="<tr><td colspan=3>No customers yet</td></tr>"
  page=header("ORDERS")+topbar("ADMIN")+NET+bell_box("ADMIN")
  page+="<div class=card>"+SMALL_LOGO+"<h2>ORDERS - ADMIN ONLY</h2>"
- page+="<p style='text-align:center'><b>Made: UGX "+str(to)+"</b><br>"
- page+="<b>Paid: UGX "+str(tp)+"</b><br>"
- page+="<b style='color:#d32f2f'>Balance: UGX "+str(tb)+"</b></p>"
+ page+="<p style='text-align:center'><b>Made: UGX "+fmt(to)+"</b><br>"
+ page+="<b>Paid: UGX "+fmt(tp)+"</b><br>"
+ page+="<b style='color:#d32f2f'>Balance: UGX "+fmt(tb)+"</b></p>"
  page+="<a href=/credits style='"+GOLD_BTN+"'>Open Credits</a>"
  page+="<h3>Add New Customer</h3>"
  page+="<form method=POST action=/orders>"
@@ -913,10 +918,18 @@ def customer_view(name):
   groups.setdefault(gid,[]).append(o)
  page=header(name)+topbar("ADMIN")+NET
  page+="<div class=card>"+SMALL_LOGO+"<h2>"+name+"</h2>"
- page+="<p style='text-align:center'><b>Total: UGX "+str(total)+"</b><br>"
- page+="<b>Paid: UGX "+str(paid)+"</b><br>"
+ page+="<p style='text-align:center'><b>Total: UGX "+fmt(total)+"</b><br>"
+ page+="<b>Paid: UGX "+fmt(paid)+"</b><br>"
  page+="<b style='color:#d32f2f;font-size:20px'>TOTAL BALANCE: UGX "
- page+=str(balance)+"</b></p>"
+ page+=fmt(balance)+"</b></p>"
+ page+="<form method=POST action=/customer-merge/"+name+">"
+ page+="<input name=target placeholder='Merge into correct name e.g. Maama'>"
+ page+="<button style='background:#FF9800'>"
+ page+="Merge This Customer Into That Name</button></form>"
+ page+="<p style='text-align:center'>"
+ page+="<a class=del href=/customer-delete/"+name
+ page+=" onclick=\"return confirm('Delete this customer and all orders?')\">"
+ page+="Delete This Customer</a></p>"
  page+="<h3>Add Payment</h3>"
  page+="<form method=POST action=/customer-pay/"+name+">"
  page+="<input name=amount type=number "
@@ -943,18 +956,18 @@ def customer_view(name):
   for o in items:
    page+="<tr><td>"+str(val(o,'item'))+"</td>"
    page+="<td>"+str(val(o,'qty'))+"</td>"
-   page+="<td>"+str(val(o,'price'))+"</td>"
-   page+="<td>UGX "+str(val(o,'total'))+"</td></tr>"
+   page+="<td>"+fmt(val(o,'price'))+"</td>"
+   page+="<td>UGX "+fmt(val(o,'total'))+"</td></tr>"
    ct+=str(val(o,'item'))+" - "+str(val(o,'qty'))
-   ct+=" x "+str(val(o,'price'))+" = "+str(val(o,'total'))+"\n"
+   ct+=" x "+fmt(val(o,'price'))+" = "+fmt(val(o,'total'))+"\n"
   page+="</table></div>"
-  page+="<p><b>Order Total: UGX "+str(gt)+"</b><br>"
-  page+="Paid: UGX "+str(gp)+"<br>"
-  page+="<b style='color:#d32f2f'>Order Balance: UGX "+str(gb)+"</b></p></div>"
-  ct+="Order Total: "+str(gt)+" | Paid: "+str(gp)+" | Balance: "+str(gb)+"\n"
+  page+="<p><b>Order Total: UGX "+fmt(gt)+"</b><br>"
+  page+="Paid: UGX "+fmt(gp)+"<br>"
+  page+="<b style='color:#d32f2f'>Order Balance: UGX "+fmt(gb)+"</b></p></div>"
+  ct+="Order Total: "+fmt(gt)+" | Paid: "+fmt(gp)+" | Balance: "+fmt(gb)+"\n"
  if not groups:
   page+="<p style='text-align:center'>No orders yet</p>"
- ct+="\nTOTAL BALANCE: "+str(balance)+"\n---\n"
+ ct+="\nTOTAL BALANCE: "+fmt(balance)+"\n---\n"
  ct+="Thank you, Heaven Classic Fashions International"
  page+="<h3>Copy To WhatsApp</h3>"
  page+="<textarea id='hcf-copy' style='height:160px'>"+ct+"</textarea>"
@@ -985,6 +998,26 @@ def customer_pay(name):
   q("UPDATE orders SET paid=%s,balance=%s,status=%s WHERE id=%s",
     (np,nb,st,val(o,'id')))
  return redirect("/customer/"+name)
+@app.route("/customer-merge/<name>",methods=["POST"])
+def customer_merge(name):
+ if session.get("shop")!="ADMIN":
+  return redirect("/shop")
+ target=request.form.get("target","").strip()
+ if target and target!=name:
+  save_customer(target)
+  q("UPDATE orders SET customer=%s WHERE customer=%s",(target,name))
+  q("UPDATE credits SET customer=%s WHERE customer=%s",(target,name))
+  q("DELETE FROM customers WHERE name=%s",(name,))
+  return redirect("/customer/"+target)
+ return redirect("/customer/"+name)
+@app.route("/customer-delete/<name>")
+def customer_delete(name):
+ if session.get("shop")!="ADMIN":
+  return redirect("/shop")
+ q("DELETE FROM orders WHERE customer=%s",(name,))
+ q("DELETE FROM credits WHERE customer=%s",(name,))
+ q("DELETE FROM customers WHERE name=%s",(name,))
+ return redirect("/orders")
 @app.route("/order-group-delete/<gid>")
 def order_group_delete(gid):
  if session.get("shop")!="ADMIN":
@@ -1016,7 +1049,7 @@ def credits():
  page+="<div class=card>"+SMALL_LOGO+"<h2>CREDITS - ADMIN ONLY</h2>"
  page+="<p style='text-align:center'>"
  page+="<b style='color:#d32f2f;font-size:20px'>TOTAL CREDITS: UGX "
- page+=str(total)+"</b></p>"
+ page+=fmt(total)+"</b></p>"
  page+="<a href=/orders style='"+GOLD_BTN+"'>Open Orders</a>"
  page+="<h3>Add Credit</h3><form method=POST>"
  page+="<input name=customer list='custlist' "
@@ -1035,7 +1068,7 @@ def credits():
   page+="<b>"+str(val(c,'customer'))+"</b> "
   page+="<a class=del href=/credit-delete/"+str(val(c,'id'))+">Delete</a><br>"
   page+="<small>"+str(val(c,'date'))+" "+str(val(c,'time'))+"</small><br>"
-  page+="<b style='font-size:18px'>UGX "+str(val(c,'amount'))+"</b><br>"
+  page+="<b style='font-size:18px'>UGX "+fmt(val(c,'amount'))+"</b><br>"
   page+=str(val(c,'note'))+"<br>"
   page+="<form method=POST action=/credit-reduce/"+str(val(c,'id'))+">"
   page+="<input name=amount type=number placeholder='Amount taken / cleared'>"
