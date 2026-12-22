@@ -67,6 +67,9 @@ def init_db():
  q("CREATE TABLE IF NOT EXISTS credits("
    "id SERIAL PRIMARY KEY,customer TEXT,"
    "amount INT,note TEXT,date TEXT,time TEXT)")
+ q("CREATE TABLE IF NOT EXISTS credit_payments("
+   "id SERIAL PRIMARY KEY,credit_id INT,"
+   "customer TEXT,amount INT,date TEXT,time TEXT)")
  q("CREATE TABLE IF NOT EXISTS customers("
    "id SERIAL PRIMARY KEY,name TEXT UNIQUE)")
  q("CREATE TABLE IF NOT EXISTS settings("
@@ -572,7 +575,7 @@ def bell_box(me):
  h+="text-decoration:none;color:#000'>"
  h+="<b>You have a message!</b><br>"+txt
  h+="<br><small>Tap to open Messages</small></a>"
- return h
+ return 
 @app.route("/shop",methods=["GET","POST"])
 def shop():
  if "shop" not in session:
@@ -1051,6 +1054,7 @@ def credits():
    q(sql,(customer,amount,note,now.strftime("%Y-%m-%d"),now.strftime("%H:%M")))
   return redirect("/credits")
  cr=q("SELECT * FROM credits ORDER BY id DESC")
+ pays=q("SELECT * FROM credit_payments ORDER BY id DESC")
  total=sum(int(val(c,'amount') or 0) for c in cr)
  page=header("CREDITS")+topbar("ADMIN")+NET+bell_box("ADMIN")
  page+="<div class=card>"+SMALL_LOGO+CLOCK+"<h2>CREDITS - ADMIN ONLY</h2>"
@@ -1066,17 +1070,30 @@ def credits():
  if not cr:
   page+="<p style='text-align:center'>No credits yet</p>"
  for c in cr:
+  cid=val(c,'id')
+  my=[p for p in pays if val(p,'credit_id')==cid]
+  paid_total=sum(int(val(p,'amount') or 0) for p in my)
   page+="<div style='border:2px solid #1ABC9C;border-radius:18px;"
   page+="padding:13px;margin:12px 0;background:rgba(255,255,255,.65)'>"
   page+="<b>"+str(val(c,'customer'))+"</b> "
-  page+="<a class=del href=/credit-delete/"+str(val(c,'id'))+">Delete</a><br>"
-  page+="<small>"+str(val(c,'date'))+" "+str(val(c,'time'))+"</small><br>"
-  page+="<b style='font-size:18px'>UGX "+fmt(val(c,'amount'))+"</b><br>"
+  page+="<a class=del href=/credit-delete/"+str(cid)+">Delete</a><br>"
+  page+="<small>Credit taken: "+str(val(c,'date'))+" "+str(val(c,'time'))+"</small><br>"
+  page+="<b style='font-size:18px'>Balance: UGX "+fmt(val(c,'amount'))+"</b><br>"
+  page+="Paid so far: <b>UGX "+fmt(paid_total)+"</b><br>"
   page+=str(val(c,'note'))+"<br>"
-  page+="<form method=POST action=/credit-reduce/"+str(val(c,'id'))+">"
-  page+="<input name=amount type=number placeholder='Amount taken / cleared'>"
+  page+="<form method=POST action=/credit-reduce/"+str(cid)+">"
+  page+="<input name=amount type=number placeholder='Amount paid now'>"
   page+="<button style='background:#1ABC9C'>Subtract From Credit</button>"
-  page+="</form></div>"
+  page+="</form>"
+  page+="<b>Payment Records:</b><br>"
+  if not my:
+   page+="<small>No payment yet</small>"
+  for p in my:
+   page+="<div style='display:flex;justify-content:space-between;"
+   page+="background:#e8fff2;padding:8px;border-radius:10px;margin:5px 0'>"
+   page+="<span>"+str(val(p,'date'))+" "+str(val(p,'time'))+"</span>"
+   page+="<b>UGX "+fmt(val(p,'amount'))+"</b></div>"
+  page+="</div>"
  page+="<p style='text-align:center'><a href=/admin>Back Home</a></p></div>"
  page+=INSTALL_JS
  page+=OFF
@@ -1085,6 +1102,7 @@ def credits():
 def credit_delete(cid):
  if session.get("shop")!="ADMIN":
   return redirect("/shop")
+ q("DELETE FROM credit_payments WHERE credit_id=%s",(cid,))
  q("DELETE FROM credits WHERE id=%s",(cid,))
  return redirect("/credits")
 @app.route("/credit-reduce/<int:cid>",methods=["POST"])
@@ -1094,10 +1112,16 @@ def credit_reduce(cid):
  amount=clean_num(request.form.get("amount","0"),0)
  rows=q("SELECT * FROM credits WHERE id=%s",(cid,))
  if rows and amount>0:
-  left=int(val(rows[0],'amount') or 0)-amount
-  if left<=0:
-   q("DELETE FROM credits WHERE id=%s",(cid,))
-  else:
+  bal=int(val(rows[0],'amount') or 0)
+  pay=min(amount,bal)
+  if pay>0:
+   now=kampala_now()
+   q("INSERT INTO credit_payments "
+     "(credit_id,customer,amount,date,time) "
+     "VALUES (%s,%s,%s,%s,%s)",
+     (cid,val(rows[0],'customer'),pay,
+      now.strftime("%Y-%m-%d"),now.strftime("%H:%M")))
+   left=bal-pay
    q("UPDATE credits SET amount=%s WHERE id=%s",(left,cid))
  return redirect("/credits")
 @app.route("/order-delete/<int:oid>")
