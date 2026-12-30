@@ -90,32 +90,43 @@ def reduce_stock(shop,item,qty):
  except:
   pass
 BIG_LOGO="""
-<div style='text-align:center;padding:14px 10px 6px'>
-<div class='orb'>HCFI</div>
+<div style='text-align:center;padding:10px 10px 4px'>
+<div style='position:relative;width:118px;height:118px;margin:auto;animation:floaty 4s ease-in-out infinite'>
+<div style='position:absolute;inset:0;border-radius:50%;background:conic-gradient(from 210deg,#7a5600,#FFD700,#fff6b0,#B8860B,#00e5ff,#800020,#FFD700,#7a5600);box-shadow:0 0 45px rgba(255,215,0,.9),0 0 90px rgba(0,229,255,.45)'></div>
+<div style='position:absolute;inset:5px;border-radius:50%;background:radial-gradient(circle at 30% 22%,rgba(255,255,255,.95),rgba(255,243,160,.9) 30%,rgba(255,215,0,.92) 55%,rgba(184,134,11,.95));border:1px solid rgba(255,255,255,.95);display:flex;flex-direction:column;align-items:center;justify-content:center;color:#07113d'>
+<div style='font-size:22px;line-height:1'>♛</div>
+<div style='font-family:Orbitron;font-size:34px;font-weight:900;line-height:1'>HC</div>
+<div style='font-size:8px;letter-spacing:4px;font-weight:900;color:#800020'>HEAVEN</div>
+</div></div>
 <div class='brand'>HEAVEN CLASSIC</div>
 <div class='subbrand'>FASHIONS INTERNATIONAL</div>
 <div class='neonline'></div></div>"""
 SMALL_LOGO="""
-<div style='text-align:center;padding:6px'>
-<div class='orb small'>HCFI</div>
-<div class='brand' style='font-size:19px'>HEAVEN CLASSIC</div>
-<div class='subbrand' style='font-size:9px'>FASHIONS INTERNATIONAL</div></div>"""
+<div style='text-align:center;padding:4px'>
+<div style='position:relative;width:72px;height:72px;margin:auto'>
+<div style='position:absolute;inset:0;border-radius:50%;background:conic-gradient(from 210deg,#7a5600,#FFD700,#fff6b0,#B8860B,#00e5ff,#800020,#FFD700,#7a5600);box-shadow:0 0 32px rgba(255,215,0,.9)'></div>
+<div style='position:absolute;inset:4px;border-radius:50%;background:radial-gradient(circle at 30% 22%,#fff,#FFF3A0 32%,#FFD700 58%,#B8860B);display:flex;flex-direction:column;align-items:center;justify-content:center;color:#07113d'>
+<div style='font-size:14px;line-height:1'>♛</div>
+<div style='font-family:Orbitron;font-size:21px;font-weight:900;line-height:1'>HC</div>
+</div></div>
+<div class='brand' style='font-size:18px;margin-top:7px'>HEAVEN CLASSIC</div>
+<div class='subbrand' style='font-size:8px'>FASHIONS INTERNATIONAL</div></div>"""
 def big_btn(bg,color,shadow):
  return ("display:block;text-align:center;background:"+bg+";color:"+color+
- ";font-weight:900;font-size:17px;padding:17px;border-radius:20px;letter-spacing:.5px;"
- "text-decoration:none;margin:13px 0;border:1px solid rgba(255,255,255,.8);"
- "backdrop-filter:blur(16px);box-shadow:0 14px 30px rgba(0,0,0,.35),0 0 22px "+shadow+",inset 0 1px 0 rgba(255,255,255,.9)")
-GOLD_BTN=big_btn("linear-gradient(135deg,rgba(255,243,160,.95),rgba(255,215,0,.9),rgba(230,168,23,.9))","#07113d","rgba(255,215,0,.65)")
-BLUE_BTN=big_btn("linear-gradient(135deg,rgba(0,229,255,.85),rgba(22,36,124,.9),rgba(7,17,61,.92))","white","rgba(0,229,255,.6)")
-RED_BTN=big_btn("linear-gradient(135deg,rgba(255,107,107,.92),rgba(211,47,47,.9),rgba(122,0,0,.92))","white","rgba(255,60,60,.6)")
-MAROON_BTN=big_btn("linear-gradient(135deg,rgba(255,0,128,.8),rgba(128,0,32,.9),rgba(42,10,74,.92))","#FFD700","rgba(255,0,128,.55)")
-GREEN_BTN=big_btn("linear-gradient(135deg,rgba(185,242,200,.95),rgba(92,255,157,.9),rgba(26,188,156,.9))","#063d2a","rgba(92,255,157,.65)")
-WA_BTN=big_btn("linear-gradient(135deg,rgba(92,255,157,.95),rgba(37,211,102,.92),rgba(18,140,74,.92))","white","rgba(37,211,102,.65)")
-GLASS=("background:linear-gradient(145deg,rgba(255,255,255,.42),rgba(255,255,255,.13));"
+ ";font-weight:900;font-size:17px;padding:17px;border-radius:20px;text-decoration:none;margin:13px 0;"
+ "border:1px solid rgba(255,255,255,.85);backdrop-filter:blur(16px);"
+ "box-shadow:0 14px 30px rgba(0,0,0,.32),0 0 22px "+shadow+",inset 0 1px 0 rgba(255,255,255,.9)")
+GOLD_BTN=big_btn("linear-gradient(135deg,rgba(255,243,160,.92),rgba(255,215,0,.85),rgba(230,168,23,.85))","#07113d","rgba(255,215,0,.6)")
+BLUE_BTN=big_btn("linear-gradient(135deg,rgba(0,229,255,.78),rgba(22,36,124,.85),rgba(7,17,61,.88))","white","rgba(0,229,255,.55)")
+RED_BTN=big_btn("linear-gradient(135deg,rgba(255,107,107,.88),rgba(211,47,47,.85),rgba(122,0,0,.88))","white","rgba(255,60,60,.55)")
+MAROON_BTN=big_btn("linear-gradient(135deg,rgba(255,0,128,.72),rgba(128,0,32,.85),rgba(42,10,74,.88))","#FFD700","rgba(255,0,128,.5)")
+GREEN_BTN=big_btn("linear-gradient(135deg,rgba(185,242,200,.92),rgba(92,255,157,.85),rgba(26,188,156,.85))","#063d2a","rgba(92,255,157,.6)")
+WA_BTN=big_btn("linear-gradient(135deg,rgba(92,255,157,.92),rgba(37,211,102,.88),rgba(18,140,74,.88))","white","rgba(37,211,102,.6)")
+GLASS=("background:linear-gradient(145deg,rgba(255,255,255,.22),rgba(255,255,255,.06));"
 "backdrop-filter:blur(26px) saturate(190%);-webkit-backdrop-filter:blur(26px) saturate(190%);"
-"border:1px solid rgba(255,255,255,.82);box-shadow:0 22px 50px rgba(0,0,0,.38),inset 0 1px 0 rgba(255,255,255,.95);")
+"border:1px solid rgba(255,255,255,.82);box-shadow:0 22px 50px rgba(0,0,0,.35),inset 0 1px 0 rgba(255,255,255,.95);")
 CLOCK="""
-<div class='clockbox'><div style='font-size:10px;letter-spacing:4px;color:#8be9ff;font-weight:900'>◉ KAMPALA • FUTURE HUB</div>
+<div class='clockbox'><div style='font-size:10px;letter-spacing:4px;color:#8be9ff;font-weight:900'>KAMPALA TIME</div>
 <div id='hcf-clock'>--:--:--</div><div id='hcf-date'></div></div>
 <script>
 function hcfClock(){let n=new Date();let p=x=>String(x).padStart(2,'0');
@@ -150,70 +161,69 @@ def header(title):
  h+="<meta name='theme-color' content='#050816'>"
  h+="<link href='https://fonts.googleapis.com/css2?family=Orbitron:wght@600;800;900&family=Inter:wght@500;700;800;900&display=swap' rel='stylesheet'>"
  h+="<style>*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}"
- h+="body{font-family:Inter,Arial,sans-serif;margin:0;padding:14px;color:#07113d;min-height:100vh;overflow-x:hidden;"
- h+="background:linear-gradient(160deg,rgba(3,5,25,.78),rgba(7,17,61,.55) 35%,rgba(128,0,32,.48) 68%,rgba(20,0,50,.75)),"
+ h+="body{font-family:Inter,Arial,sans-serif;margin:0;padding:22px 14px 14px;color:#07113d;min-height:100vh;overflow-x:hidden;"
+ h+="background:linear-gradient(160deg,rgba(3,5,25,.45),rgba(7,17,61,.30) 35%,rgba(128,0,32,.28) 68%,rgba(20,0,50,.45)),"
  h+="url('https://images.unsplash.com/photo-1441986300917-64674bd600d8?w=1600&q=80&auto=format&fit=crop');"
  h+="background-size:cover;background-position:center;background-attachment:fixed}"
  h+="body:before{content:'';position:fixed;inset:-40%;pointer-events:none;z-index:0;"
- h+="background:radial-gradient(circle at 20% 20%,rgba(255,215,0,.55),transparent 28%),"
- h+="radial-gradient(circle at 82% 18%,rgba(0,229,255,.5),transparent 30%),"
- h+="radial-gradient(circle at 18% 85%,rgba(92,255,157,.42),transparent 32%),"
- h+="radial-gradient(circle at 85% 88%,rgba(255,0,128,.45),transparent 32%);"
+ h+="background:radial-gradient(circle at 20% 20%,rgba(255,215,0,.5),transparent 28%),"
+ h+="radial-gradient(circle at 82% 18%,rgba(0,229,255,.45),transparent 30%),"
+ h+="radial-gradient(circle at 18% 85%,rgba(92,255,157,.38),transparent 32%),"
+ h+="radial-gradient(circle at 85% 88%,rgba(255,0,128,.4),transparent 32%);"
  h+="animation:drift 14s ease-in-out infinite alternate}"
+ h+="body:after{content:'♛ HC';position:fixed;left:50%;top:46%;transform:translate(-50%,-50%);"
+ h+="font-family:Orbitron;font-size:44vw;font-weight:900;letter-spacing:-2vw;color:rgba(255,215,0,.20);"
+ h+="text-shadow:0 0 80px rgba(255,215,0,.75),0 0 140px rgba(0,229,255,.55);filter:blur(3px);"
+ h+="pointer-events:none;z-index:0;white-space:nowrap}"
  h+="@keyframes drift{from{transform:translate(-2%,-1%) scale(1)}to{transform:translate(2%,2%) scale(1.08)}}"
  h+="@keyframes floaty{0%,100%{transform:translateY(0)}50%{transform:translateY(-6px)}}"
  h+="@keyframes shine{from{background-position:0% 50%}to{background-position:200% 50%}}"
  h+=".card{position:relative;z-index:1;max-width:760px;margin:auto;padding:20px;border-radius:32px;"+GLASS+"}"
- h+=".orb{width:104px;height:104px;margin:auto;border-radius:50%;display:flex;align-items:center;justify-content:center;"
- h+="font-family:Orbitron;font-size:27px;font-weight:900;color:#07113d;border:2px solid rgba(255,255,255,.95);"
- h+="background:radial-gradient(circle at 28% 22%,#fff,#FFF3A0 28%,#FFD700 52%,#B8860B 82%);"
- h+="box-shadow:0 0 45px rgba(255,215,0,.9),0 0 90px rgba(0,229,255,.45),inset 0 -12px 25px rgba(122,86,0,.55);animation:floaty 4s ease-in-out infinite}"
- h+=".orb.small{width:64px;height:64px;font-size:17px}"
  h+=".brand{font-family:Orbitron;font-size:25px;font-weight:900;letter-spacing:2px;margin-top:12px;color:#07113d;text-shadow:0 2px 0 rgba(255,255,255,.7),0 0 24px rgba(255,215,0,.8)}"
  h+=".subbrand{letter-spacing:5px;color:#800020;font-weight:900;font-size:12px;margin-top:3px}"
  h+=".neonline{width:170px;height:4px;margin:12px auto;border-radius:99px;background:linear-gradient(90deg,transparent,#00e5ff,#FFD700,#ff0080,#5CFF9D,transparent);background-size:200% 100%;animation:shine 3s linear infinite;box-shadow:0 0 18px #FFD700}"
  h+=".clockbox{text-align:center;margin:14px 0;color:#FFD700;border-radius:22px;padding:13px;"
- h+="background:linear-gradient(135deg,rgba(5,8,35,.78),rgba(128,0,32,.62),rgba(42,10,74,.72));"
- h+="backdrop-filter:blur(20px);border:1px solid rgba(0,229,255,.75);box-shadow:0 0 30px rgba(0,229,255,.35),inset 0 1px 0 rgba(255,255,255,.5)}"
+ h+="background:linear-gradient(135deg,rgba(5,8,35,.62),rgba(128,0,32,.48),rgba(42,10,74,.58));"
+ h+="backdrop-filter:blur(20px);border:1px solid rgba(0,229,255,.75);box-shadow:0 0 30px rgba(0,229,255,.32),inset 0 1px 0 rgba(255,255,255,.5)}"
  h+="#hcf-clock{font-family:Orbitron;font-size:36px;font-weight:900;letter-spacing:3px;text-shadow:0 0 20px rgba(255,215,0,.9)}"
  h+="#hcf-date{color:#b9f2c8;font-size:13px;font-weight:800}"
  h+="h2{font-family:Orbitron;color:#07113d;letter-spacing:1px}h3{color:#800020}h2,h3{text-align:center}"
  h+="input,select,textarea{width:100%;padding:15px;margin:7px 0;border:1px solid rgba(255,255,255,.9);"
- h+="border-radius:17px;font-size:16px;font-weight:700;color:#07113d;background:rgba(255,255,255,.52);"
+ h+="border-radius:17px;font-size:16px;font-weight:700;color:#07113d;background:rgba(255,255,255,.30);"
  h+="backdrop-filter:blur(16px);outline:none;box-shadow:inset 0 1px 0 #fff,0 8px 20px rgba(0,0,0,.12);transition:.25s}"
- h+="input:focus,select:focus,textarea:focus{border-color:#00e5ff;background:rgba(255,255,255,.78);box-shadow:0 0 0 3px rgba(0,229,255,.35),0 0 28px rgba(0,229,255,.55)}"
+ h+="input:focus,select:focus,textarea:focus{border-color:#00e5ff;background:rgba(255,255,255,.62);box-shadow:0 0 0 3px rgba(0,229,255,.35),0 0 28px rgba(0,229,255,.55)}"
  h+="button{width:100%;padding:16px;margin:9px 0;border:1px solid rgba(255,255,255,.85);border-radius:19px;font-weight:900;"
- h+="font-size:17px;cursor:pointer;color:#07113d;background:linear-gradient(135deg,rgba(255,243,160,.96),rgba(255,215,0,.92),rgba(230,168,23,.92));"
- h+="box-shadow:0 12px 28px rgba(0,0,0,.3),0 0 24px rgba(255,215,0,.6),inset 0 1px 0 #fff;transition:.2s}"
- h+="form:nth-of-type(2n) button{color:white;background:linear-gradient(135deg,rgba(0,229,255,.88),rgba(22,36,124,.92))}"
- h+="form:nth-of-type(3n) button{color:#FFD700;background:linear-gradient(135deg,rgba(255,0,128,.82),rgba(128,0,32,.92))}"
- h+="form:nth-of-type(4n) button{color:#063d2a;background:linear-gradient(135deg,rgba(185,242,200,.96),rgba(92,255,157,.92))}"
+ h+="font-size:17px;cursor:pointer;color:#07113d;background:linear-gradient(135deg,rgba(255,243,160,.94),rgba(255,215,0,.88),rgba(230,168,23,.88));"
+ h+="box-shadow:0 12px 28px rgba(0,0,0,.28),0 0 24px rgba(255,215,0,.55),inset 0 1px 0 #fff;transition:.2s}"
+ h+="form:nth-of-type(2n) button{color:white;background:linear-gradient(135deg,rgba(0,229,255,.82),rgba(22,36,124,.88))}"
+ h+="form:nth-of-type(3n) button{color:#FFD700;background:linear-gradient(135deg,rgba(255,0,128,.76),rgba(128,0,32,.88))}"
+ h+="form:nth-of-type(4n) button{color:#063d2a;background:linear-gradient(135deg,rgba(185,242,200,.94),rgba(92,255,157,.88))}"
  h+="button:active,a:active{transform:scale(.97)}"
  h+="table{width:100%;border-collapse:collapse}th,td{padding:11px;border-bottom:1px solid rgba(255,255,255,.55);text-align:left}"
- h+="th{background:linear-gradient(135deg,rgba(7,17,61,.88),rgba(128,0,32,.85));color:#FFD700;font-family:Orbitron;font-size:12px;letter-spacing:1px}"
- h+="tr:nth-child(even) td{background:rgba(255,255,255,.28)}"
- h+=".wrap{overflow-x:auto;border-radius:20px;background:rgba(255,255,255,.28);backdrop-filter:blur(18px);border:1px solid rgba(255,255,255,.75)}"
+ h+="th{background:linear-gradient(135deg,rgba(7,17,61,.82),rgba(128,0,32,.78));color:#FFD700;font-family:Orbitron;font-size:12px;letter-spacing:1px}"
+ h+="tr:nth-child(even) td{background:rgba(255,255,255,.20)}"
+ h+=".wrap{overflow-x:auto;border-radius:20px;background:rgba(255,255,255,.14);backdrop-filter:blur(18px);border:1px solid rgba(255,255,255,.75)}"
  h+=".del{color:#d32f2f;font-weight:900;text-decoration:none}.edit{color:#128C4A;font-weight:900;text-decoration:none}"
  h+="a{color:#16247c;font-weight:800}"
  h+=".topbar{position:relative;z-index:2;max-width:760px;margin:0 auto 10px;color:white;padding:13px 16px;border-radius:20px;"
  h+="display:flex;justify-content:space-between;font-family:Orbitron;font-size:11px;letter-spacing:1px;"
- h+="border:1px solid rgba(0,229,255,.7);background:linear-gradient(90deg,rgba(5,8,35,.78),rgba(128,0,32,.68));backdrop-filter:blur(20px);box-shadow:0 0 26px rgba(0,229,255,.3)}"
+ h+="border:1px solid rgba(0,229,255,.7);background:linear-gradient(90deg,rgba(5,8,35,.62),rgba(128,0,32,.52));backdrop-filter:blur(20px);box-shadow:0 0 26px rgba(0,229,255,.28)}"
  h+=".topbar b{color:#FFD700}"
  h+=".dock{position:relative;z-index:2;display:flex;gap:8px;max-width:760px;margin:12px auto;padding:8px;border-radius:99px;"+GLASS+"}"
  h+=".dock a{flex:1;text-align:center;padding:13px 0;font-family:Orbitron;font-weight:900;font-size:16px;color:#07113d;text-decoration:none;border-radius:99px;"
- h+="background:linear-gradient(145deg,rgba(255,255,255,.65),rgba(255,215,0,.55));border:1px solid rgba(255,255,255,.9);box-shadow:0 8px 20px rgba(0,0,0,.2)}"
- h+=".low{background:rgba(255,225,225,.85)!important;color:#d32f2f;font-weight:900}"
+ h+="background:linear-gradient(145deg,rgba(255,255,255,.55),rgba(255,215,0,.45));border:1px solid rgba(255,255,255,.9);box-shadow:0 8px 20px rgba(0,0,0,.18)}"
+ h+=".low{background:rgba(255,225,225,.78)!important;color:#d32f2f;font-weight:900}"
  h+=".tile{display:block;text-decoration:none;text-align:center;font-weight:900;padding:18px 8px;border-radius:24px;"
- h+="border:1px solid rgba(255,255,255,.85);backdrop-filter:blur(16px);box-shadow:0 15px 30px rgba(0,0,0,.3),inset 0 1px 0 rgba(255,255,255,.9)}"
+ h+="border:1px solid rgba(255,255,255,.85);backdrop-filter:blur(16px);box-shadow:0 15px 30px rgba(0,0,0,.28),inset 0 1px 0 rgba(255,255,255,.9)}"
  h+="</style></head><body>"
  return h
 def topbar(me):
- return "<div class=topbar><span><b>HCFI</b> HEAVEN CLASSIC</span><span>◉ "+str(me)+"</span></div>"
+ return "<div class=topbar><span><b>♛ HC</b> HEAVEN CLASSIC</span><span>"+str(me)+"</span></div>"
 NET="""
 <div id='net' style='position:relative;z-index:2;text-align:center;font-weight:900;margin:8px;text-shadow:0 2px 10px #000'></div>
 <script>
 function net(){let e=document.getElementById('net');
-e.innerText=navigator.onLine?'◉ ONLINE • FUTURE HUB CONNECTED':'◉ OFFLINE • SAVING ON PHONE';
+e.innerText=navigator.onLine?'● Online':'● Offline - saving on phone';
 e.style.color=navigator.onLine?'#5CFF9D':'#FF6B6B'}
 window.addEventListener('online',net);window.addEventListener('offline',net);net();
 </script>"""
@@ -235,8 +245,8 @@ def index():
    session["shop"]=pins[pin]
    return redirect("/admin" if pins[pin]=="ADMIN" else "/shop")
  page=header("Login")+topbar("LOGIN")+"<div class=card>"+BIG_LOGO+CLOCK+NET
- page+="<form method=post><input name=pin type=password inputmode=numeric placeholder='◉ Enter Access PIN' required style='text-align:center;font-size:24px;letter-spacing:8px'>"
- page+="<button>⟡ ENTER FUTURE HUB</button></form></div>"+INSTALL_JS+OFF
+ page+="<form method=post><input name=pin type=password inputmode=numeric placeholder='Enter PIN' required style='text-align:center;font-size:24px;letter-spacing:8px'>"
+ page+="<button>Enter</button></form></div>"+INSTALL_JS+OFF
  return page
 
 @app.route("/logout")
@@ -272,22 +282,22 @@ def shop():
  pct=min(100,int(total*100/target)) if target else 0
  page=header(shop_name)+topbar(shop_name)+nav_bar()+"<div class=card>"+SMALL_LOGO+CLOCK+NET
  page+="<h2>"+shop_name.upper()+"</h2>"
- page+="<div style='text-align:center;border-radius:24px;padding:16px;color:white;background:linear-gradient(135deg,rgba(5,8,35,.72),rgba(128,0,32,.58));border:1px solid rgba(255,215,0,.9);backdrop-filter:blur(18px)'>"
+ page+="<div style='text-align:center;border-radius:24px;padding:16px;color:white;background:linear-gradient(135deg,rgba(5,8,35,.58),rgba(128,0,32,.45));border:1px solid rgba(255,215,0,.9);backdrop-filter:blur(18px)'>"
  page+="<div style='font-size:11px;letter-spacing:3px;color:#8be9ff;font-weight:900'>TODAY SALES</div>"
  page+="<div style='font-family:Orbitron;font-size:32px;font-weight:900;color:#FFD700'>UGX "+fmt(total)+"</div>"
  page+="<div style='font-weight:800'>Target "+fmt(target)+" • "+str(pct)+"%</div>"
  page+="<div style='height:12px;background:rgba(255,255,255,.25);border-radius:99px;margin-top:10px;overflow:hidden'>"
  page+="<div style='height:12px;width:"+str(pct)+"%;background:linear-gradient(90deg,#00e5ff,#FFD700,#5CFF9D);box-shadow:0 0 18px #FFD700'></div></div></div>"
- page+="<h3>⟡ New Sale</h3><form method=post><input name=item placeholder='Item name' required>"
+ page+="<h3>New Sale</h3><form method=post><input name=item placeholder='Item name' required>"
  page+="<div style='display:grid;grid-template-columns:1fr 2fr;gap:10px'><input name=qty type=number value=1 min=1>"
- page+="<input name=price placeholder='Price UGX' required></div><button>◉ SAVE SALE</button></form>"
- items=[("/orders","🛍️","Orders","rgba(255,232,115,.94),rgba(255,215,0,.88)","#07113d"),
- ("/credits","📒","Credit","rgba(255,0,128,.8),rgba(128,0,32,.9)","#FFD700"),
- ("/expenses","💸","Expenses","rgba(255,107,107,.9),rgba(211,47,47,.9)","white"),
- ("/followup","🔴","Follow Up","rgba(255,107,107,.85),rgba(122,0,0,.92)","white"),
- ("/messages","💬","Messages","rgba(92,255,157,.92),rgba(26,188,156,.9)","#063d2a")]
+ page+="<input name=price placeholder='Price UGX' required></div><button>Save Sale</button></form>"
+ items=[("/orders","🛍️","Orders","rgba(255,232,115,.9),rgba(255,215,0,.82)","#07113d"),
+ ("/credits","📒","Credit","rgba(255,0,128,.72),rgba(128,0,32,.85)","#FFD700"),
+ ("/expenses","💸","Expenses","rgba(255,107,107,.85),rgba(211,47,47,.85)","white"),
+ ("/followup","🔴","Follow Up","rgba(255,107,107,.8),rgba(122,0,0,.88)","white"),
+ ("/messages","💬","Messages","rgba(92,255,157,.88),rgba(26,188,156,.85)","#063d2a")]
  if shop_name=="Shop 2":
-  items.insert(2,("/stock","📦","Shop 2 Stock","rgba(0,229,255,.85),rgba(22,36,124,.92)","white"))
+  items.insert(2,("/stock","📦","Shop 2 Stock","rgba(0,229,255,.78),rgba(22,36,124,.88)","white"))
  page+=tiles(items)
  page+="<h3>Today Sales</h3><div class=wrap><table><tr><th>Item</th><th>Qty</th><th>Price</th><th></th></tr>"
  for r in rows:
@@ -344,11 +354,11 @@ def receipt(sid):
  if not r:
   return redirect("/shop")
  r=r[0];total=(val(r,'qty') or 0)*(val(r,'price') or 0)
- text="✦ HEAVEN CLASSIC FASHIONS ✦\n"+str(val(r,'shop'))+"\nItem: "+str(val(r,'item'))
+ text="♛ HEAVEN CLASSIC FASHIONS ♛\n"+str(val(r,'shop'))+"\nItem: "+str(val(r,'item'))
  text+="\nQty: "+str(val(r,'qty'))+"\nPrice: UGX "+fmt(val(r,'price'))
  text+="\nTOTAL: UGX "+fmt(total)+"\n"+str(val(r,'date'))+" "+str(val(r,'time'))+"\nThank you!"
  page=header("Receipt")+topbar(session["shop"])+"<div class=card>"+BIG_LOGO
- page+="<pre style='text-align:center;font-size:18px;font-weight:800;white-space:pre-wrap;background:rgba(255,255,255,.45);backdrop-filter:blur(16px);padding:18px;border-radius:22px;border:1px solid white'>"+text+"</pre>"
+ page+="<pre style='text-align:center;font-size:18px;font-weight:800;white-space:pre-wrap;background:rgba(255,255,255,.28);backdrop-filter:blur(16px);padding:18px;border-radius:22px;border:1px solid white'>"+text+"</pre>"
  page+="<a style='"+WA_BTN+"' href='https://wa.me/?text="+urllib.parse.quote(text)+"'>Send Receipt WhatsApp</a>"
  page+="<a href=/shop style='"+BLUE_BTN+"'>Back</a></div>"+OFF
  return page
@@ -374,7 +384,7 @@ def stock():
  page+=("<input name=buy_price placeholder='Buying price - Admin only'>" if me=="ADMIN" else "<input type=hidden name=buy_price value=0>")
  page+="<input name=sell_price placeholder='Selling price'>"
  page+="<label><b>Item Photo</b></label><input type=file accept='image/*' onchange=\"photoToText(this,'stockPhoto')\">"
- page+="<input type=hidden name=photo id=stockPhoto><button>◉ Save Stock</button></form>"
+ page+="<input type=hidden name=photo id=stockPhoto><button>Save Stock</button></form>"
  page+="<div class=wrap><table><tr><th>Photo</th><th>Item</th><th>Left</th><th>Sell</th>"
  if me=="ADMIN":
   page+="<th>Buy</th><th>Profit</th>"
@@ -449,7 +459,7 @@ def admin():
  exp_total=sum(val(r,'amount') or 0 for r in q("SELECT * FROM expenses WHERE date=%s",(today,)))
  low=q("SELECT * FROM stock WHERE shop='Shop 2' AND qty<=3 ORDER BY qty")
  page=header("Admin")+topbar("ADMIN")+nav_bar()+"<div class=card>"+SMALL_LOGO+CLOCK+NET
- page+="<div style='text-align:center;border-radius:24px;padding:18px;color:white;background:linear-gradient(135deg,rgba(5,8,35,.72),rgba(128,0,32,.58));border:1px solid rgba(255,215,0,.9);backdrop-filter:blur(18px)'>"
+ page+="<div style='text-align:center;border-radius:24px;padding:18px;color:white;background:linear-gradient(135deg,rgba(5,8,35,.58),rgba(128,0,32,.45));border:1px solid rgba(255,215,0,.9);backdrop-filter:blur(18px)'>"
  page+="<div style='font-size:11px;letter-spacing:3px;color:#8be9ff;font-weight:900'>BOTH SHOPS TODAY</div>"
  page+="<div style='font-family:Orbitron;font-size:34px;font-weight:900;color:#FFD700'>UGX "+fmt(grand)+"</div>"
  page+="<div style='color:#b9f2c8;font-weight:900'>After Expenses: UGX "+fmt(grand-exp_total)+"</div></div>"
@@ -458,7 +468,7 @@ def admin():
   page+="<a href='/records?shop="+u(shop_name)+"' style='text-decoration:none;color:#07113d;border-radius:24px;padding:16px;text-align:center;"+GLASS+"'>"
   page+="<div style='color:#800020;font-family:Orbitron;font-weight:900'>"+shop_name.upper()+"</div>"
   page+="<div style='font-size:24px;font-weight:900;margin:6px 0'>"+fmt(totals[shop_name])+"</div>"
-  page+="<div style='font-size:12px;font-weight:800'>Tap records ⟡</div></a>"
+  page+="<div style='font-size:12px;font-weight:800'>Tap to see records</div></a>"
  page+="</div><div style='display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:12px'>"
  page+="<div style='border-radius:24px;padding:15px;text-align:center;"+GLASS+"'><div style='color:#d32f2f;font-weight:900;font-size:12px'>EXPENSES</div>"
  page+="<div style='font-size:22px;font-weight:900'>"+fmt(exp_total)+"</div></div>"
@@ -466,16 +476,16 @@ def admin():
  page+="<div style='color:#128C4A;font-weight:900;font-size:12px'>SHOP 2 STOCK</div>"
  page+="<div style='font-size:22px;font-weight:900'>"+str(len(low))+" low</div></a></div>"
  if low:
-  page+="<p style='background:rgba(211,47,47,.9);color:white;padding:12px;border-radius:16px;font-weight:900;text-align:center'>⚠ Low stock Shop 2: "
+  page+="<p style='background:rgba(211,47,47,.88);color:white;padding:12px;border-radius:16px;font-weight:900;text-align:center'>⚠ Low stock Shop 2: "
   page+=", ".join(str(val(r,'item'))+" ("+str(val(r,'qty'))+")" for r in low)+"</p>"
- page+=tiles([("/stock","📦","Shop 2 Stock","rgba(0,229,255,.85),rgba(22,36,124,.92)","white"),
- ("/orders","🛍️","Orders","rgba(255,232,115,.94),rgba(255,215,0,.88)","#07113d"),
- ("/credits","📒","Credit","rgba(255,0,128,.8),rgba(128,0,32,.9)","#FFD700"),
- ("/expenses","💸","Expenses","rgba(255,107,107,.9),rgba(211,47,47,.9)","white"),
- ("/followup","🔴","Follow Up","rgba(255,107,107,.85),rgba(122,0,0,.92)","white"),
- ("/messages","💬","Messages","rgba(92,255,157,.92),rgba(26,188,156,.9)","#063d2a"),
- ("/backup","⬇️","Backup","rgba(185,242,200,.95),rgba(37,211,102,.9)","#063d2a"),
- ("/settings","🔐","Change PIN","rgba(42,10,74,.88),rgba(128,0,32,.9)","#FFD700")])
+ page+=tiles([("/stock","📦","Shop 2 Stock","rgba(0,229,255,.78),rgba(22,36,124,.88)","white"),
+ ("/orders","🛍️","Orders","rgba(255,232,115,.9),rgba(255,215,0,.82)","#07113d"),
+ ("/credits","📒","Credit","rgba(255,0,128,.72),rgba(128,0,32,.85)","#FFD700"),
+ ("/expenses","💸","Expenses","rgba(255,107,107,.85),rgba(211,47,47,.85)","white"),
+ ("/followup","🔴","Follow Up","rgba(255,107,107,.8),rgba(122,0,0,.88)","white"),
+ ("/messages","💬","Messages","rgba(92,255,157,.88),rgba(26,188,156,.85)","#063d2a"),
+ ("/backup","⬇️","Backup","rgba(185,242,200,.92),rgba(37,211,102,.85)","#063d2a"),
+ ("/settings","🔐","Change PIN","rgba(42,10,74,.82),rgba(128,0,32,.85)","#FFD700")])
  page+="<a href=/logout style='"+BLUE_BTN+"'>Logout</a></div>"+OFF
  return page
 
@@ -505,8 +515,8 @@ def settings():
   return redirect("/settings")
  page=header("Settings")+topbar("ADMIN")+"<div class=card>"+SMALL_LOGO+"<h2>SETTINGS</h2>"
  page+="<form method=post><input name=pin_shop1 placeholder='New Shop 1 PIN'><input name=pin_shop2 placeholder='New Shop 2 PIN'>"
- page+="<input name=pin_admin placeholder='New Admin PIN'><input name=target1 placeholder='Shop 1 target (worker page)'>"
- page+="<input name=target2 placeholder='Shop 2 target (worker page)'><button>Save Settings</button></form>"
+ page+="<input name=pin_admin placeholder='New Admin PIN'><input name=target1 placeholder='Shop 1 target'>"
+ page+="<input name=target2 placeholder='Shop 2 target'><button>Save Settings</button></form>"
  page+="<a href=/admin style='"+BLUE_BTN+"'>Back</a></div>"+OFF
  return page
 
@@ -533,9 +543,9 @@ def followup():
  page+="<a href='"+("/admin" if session["shop"]=="ADMIN" else "/shop")+"' style='"+BLUE_BTN+"'>Back</a></div>"+OFF
  return page
 def glass_box():
- return ("background:linear-gradient(145deg,rgba(255,255,255,.48),rgba(255,255,255,.18));"
+ return ("background:linear-gradient(145deg,rgba(255,255,255,.30),rgba(255,255,255,.10));"
  "backdrop-filter:blur(20px) saturate(180%);border:1px solid rgba(255,255,255,.85);"
- "box-shadow:0 16px 35px rgba(0,0,0,.25),inset 0 1px 0 white;border-radius:24px;padding:15px;margin:13px 0")
+ "box-shadow:0 16px 35px rgba(0,0,0,.22),inset 0 1px 0 white;border-radius:24px;padding:15px;margin:13px 0")
 
 @app.route("/orders",methods=["GET","POST"])
 def orders():
@@ -554,7 +564,7 @@ def orders():
     q("INSERT INTO order_payments(customer,amount,date,time) VALUES(%s,%s,%s,%s)",(customer,paid,today,now.strftime("%H:%M:%S")))
   return redirect("/orders")
  custs=q("SELECT * FROM customers ORDER BY name")
- page=header("Orders")+topbar(me)+"<div class=card>"+SMALL_LOGO+"<h2>⟡ ORDERS</h2>"+PHOTO_JS
+ page=header("Orders")+topbar(me)+"<div class=card>"+SMALL_LOGO+"<h2>ORDERS</h2>"+PHOTO_JS
  page+="<form method=post><input name=customer list=custlist placeholder='Customer name' required><datalist id=custlist>"
  for c in custs:
   page+="<option value=\""+str(val(c,'name'))+"\">"
@@ -563,7 +573,7 @@ def orders():
  page+="<div style='display:grid;grid-template-columns:1fr 2fr;gap:10px'><input name=qty type=number value=1 min=1>"
  page+="<input name=price placeholder='Price each' required></div><input name=paid placeholder='Paid now'>"
  page+="<label><b>Photo of Item</b></label><input type=file accept='image/*' onchange=\"photoToText(this,'orderPhoto')\">"
- page+="<input type=hidden name=photo id=orderPhoto><button>◉ Save Order</button></form>"
+ page+="<input type=hidden name=photo id=orderPhoto><button>Save Order</button></form>"
  for r in q("SELECT * FROM orders ORDER BY id DESC LIMIT 100"):
   name=str(val(r,'customer'));phone=customer_phone(name)
   page+="<div style='"+glass_box()+"'>"
@@ -573,7 +583,7 @@ def orders():
   page+="<p>Total <b>"+fmt(val(r,'total'))+"</b> • Paid "+fmt(val(r,'paid'))+" • <b style='color:#d32f2f'>Balance "+fmt(val(r,'balance'))+"</b></p>"
   page+="<p><small>"+str(val(r,'shop'))+" • "+str(val(r,'date'))+" "+str(val(r,'time'))+" • "+str(val(r,'status'))+"</small></p>"
   if phone:
-   msg="✦ HEAVEN CLASSIC ✦\nHello "+name+", your order: "+str(val(r,'item'))+"\nTotal UGX "+fmt(val(r,'total'))+"\nPaid UGX "+fmt(val(r,'paid'))+"\nBalance UGX "+fmt(val(r,'balance'))+"\nThank you!"
+   msg="♛ HEAVEN CLASSIC ♛\nHello "+name+", your order: "+str(val(r,'item'))+"\nTotal UGX "+fmt(val(r,'total'))+"\nPaid UGX "+fmt(val(r,'paid'))+"\nBalance UGX "+fmt(val(r,'balance'))+"\nThank you!"
    page+="<a style='"+WA_BTN+"' href='https://wa.me/"+wa_number(phone)+"?text="+urllib.parse.quote(msg)+"'>WhatsApp Customer / Receipt</a>"
   if (val(r,'balance') or 0)>0:
    page+="<form method=post action=/pay-order/"+str(val(r,'id'))+"><input name=amount placeholder='Payment amount'><button>Record Payment</button></form>"
@@ -608,12 +618,12 @@ def credits():
      (customer,clean_num(request.form.get("amount")),request.form.get("note",""),today,now.strftime("%H:%M:%S")))
   return redirect("/credits")
  custs=q("SELECT * FROM customers ORDER BY name")
- page=header("Credit")+topbar(me)+"<div class=card>"+SMALL_LOGO+"<h2>⟡ CREDIT BOOK</h2>"
+ page=header("Credit")+topbar(me)+"<div class=card>"+SMALL_LOGO+"<h2>CREDIT BOOK</h2>"
  page+="<form method=post><input name=customer list=custlist placeholder='Customer name' required><datalist id=custlist>"
  for c in custs:
   page+="<option value=\""+str(val(c,'name'))+"\">"
  page+="</datalist><input name=phone placeholder='Customer phone'><input name=amount placeholder='Credit amount' required>"
- page+="<input name=note placeholder='Note / item'><button>◉ Save Credit</button></form>"
+ page+="<input name=note placeholder='Note / item'><button>Save Credit</button></form>"
  for r in q("SELECT * FROM credits ORDER BY id DESC LIMIT 100"):
   paid=val(q("SELECT COALESCE(SUM(amount),0) AS s FROM credit_payments WHERE credit_id=%s",(val(r,'id'),))[0],'s') or 0
   bal=max((val(r,'amount') or 0)-paid,0);name=str(val(r,'customer'));phone=customer_phone(name)
@@ -655,31 +665,31 @@ def messages():
      (me,request.form.get("receiver","ADMIN"),msg,now.strftime("%Y-%m-%d"),now.strftime("%H:%M:%S")))
   return redirect("/messages")
  rows=q("SELECT * FROM messages WHERE sender=%s OR receiver=%s OR receiver='ALL' ORDER BY id DESC LIMIT 100",(me,me))
- page=header("Messages")+topbar(me)+nav_bar()+"<div class=card>"+SMALL_LOGO+"<h2>⟡ MESSAGES</h2>"
+ page=header("Messages")+topbar(me)+nav_bar()+"<div class=card>"+SMALL_LOGO+"<h2>MESSAGES</h2>"
  page+="<div id=chatBox style='max-height:52vh;overflow-y:auto;padding:6px'>"
  for r in reversed(rows):
   mine=str(val(r,'sender'))==me
   if mine:
-   bg="linear-gradient(145deg,rgba(255,243,160,.95),rgba(255,215,0,.88))"
+   bg="linear-gradient(145deg,rgba(255,243,160,.88),rgba(255,215,0,.78))"
    rad="22px 22px 6px 22px";align="right"
   else:
-   bg="linear-gradient(145deg,rgba(255,255,255,.72),rgba(180,240,255,.48))"
+   bg="linear-gradient(145deg,rgba(255,255,255,.55),rgba(180,240,255,.35))"
    rad="22px 22px 22px 6px";align="left"
   page+="<div style='text-align:"+align+";margin:11px 0'><div style='display:inline-block;max-width:86%;text-align:left;"
   page+="background:"+bg+";backdrop-filter:blur(18px);border:1px solid rgba(255,255,255,.9);"
-  page+="box-shadow:0 12px 26px rgba(0,0,0,.25),inset 0 1px 0 white;padding:13px 15px;border-radius:"+rad+"'>"
-  page+="<b style='color:#800020;font-size:12px;letter-spacing:1px'>"+str(val(r,'sender'))+" ⟡ "+str(val(r,'receiver'))+"</b>"
+  page+="box-shadow:0 12px 26px rgba(0,0,0,.22),inset 0 1px 0 white;padding:13px 15px;border-radius:"+rad+"'>"
+  page+="<b style='color:#800020;font-size:12px;letter-spacing:1px'>"+str(val(r,'sender'))+" → "+str(val(r,'receiver'))+"</b>"
   page+="<div style='font-size:16px;font-weight:700;margin:4px 0'>"+str(val(r,'message'))+"</div>"
-  page+="<small style='color:#555'>"+str(val(r,'date'))+" • "+str(val(r,'time'))+"</small></div></div>"
+  page+="<small style='color:#444'>"+str(val(r,'date'))+" • "+str(val(r,'time'))+"</small></div></div>"
  page+="</div>"
  page+="<form method=post style='margin-top:14px'><select name=receiver>"
  for who in ["ADMIN","Shop 1","Shop 2","ALL"]:
   if who!=me:
    page+="<option>"+who+"</option>"
  page+="</select><div style='display:grid;grid-template-columns:1fr 58px;gap:9px;align-items:start'>"
- page+="<textarea name=message id=msgText placeholder='⟡ Type futuristic message...' rows=2 style='border-radius:24px'></textarea>"
+ page+="<textarea name=message id=msgText placeholder='Write message...' rows=2 style='border-radius:24px'></textarea>"
  page+="<button type=button onclick='startVoice()' style='border-radius:50%;height:58px;padding:0;font-size:24px'>🎤</button></div>"
- page+="<button>⟡ SEND MESSAGE</button></form>"
+ page+="<button>Send Message</button></form>"
  page+="""
 <script>
 let cb=document.getElementById('chatBox');if(cb)cb.scrollTop=cb.scrollHeight;
@@ -703,9 +713,10 @@ def manifest():
 def icon():
  svg="""<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 200 200'>
 <rect width='200' height='200' rx='44' fill='#050816'/>
-<circle cx='100' cy='100' r='74' fill='#FFD700'/>
-<circle cx='100' cy='100' r='74' fill='none' stroke='#00e5ff' stroke-width='4'/>
-<text x='100' y='113' font-size='34' font-weight='900' text-anchor='middle' fill='#07113d' font-family='Arial'>HCFI</text>
+<circle cx='100' cy='100' r='76' fill='#FFD700'/>
+<circle cx='100' cy='100' r='76' fill='none' stroke='#00e5ff' stroke-width='4'/>
+<text x='100' y='82' font-size='30' text-anchor='middle' fill='#07113d'>♛</text>
+<text x='100' y='126' font-size='42' font-weight='900' text-anchor='middle' fill='#07113d' font-family='Arial'>HC</text>
 </svg>"""
  return Response(svg,mimetype="image/svg+xml")
 
