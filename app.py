@@ -114,7 +114,7 @@ SMALL_LOGO="""
 def big_btn(bg,color,shadow):
  return ("display:block;text-align:center;background:"+bg+";color:"+color+
  ";font-weight:900;font-size:17px;padding:17px;border-radius:20px;text-decoration:none;margin:13px 0;"
- "border:1px solid rgba(255,255,255,.85);backdrop-filter:blur(16px);"
+ "border:1px solid rgba(255,255,255,.85);backdrop-filter:blur(16px);cursor:pointer;"
  "box-shadow:0 14px 30px rgba(0,0,0,.32),0 0 22px "+shadow+",inset 0 1px 0 rgba(255,255,255,.9)")
 GOLD_BTN=big_btn("linear-gradient(135deg,rgba(255,243,160,.92),rgba(255,215,0,.85),rgba(230,168,23,.85))","#07113d","rgba(255,215,0,.6)")
 BLUE_BTN=big_btn("linear-gradient(135deg,rgba(0,229,255,.78),rgba(22,36,124,.85),rgba(7,17,61,.88))","white","rgba(0,229,255,.55)")
@@ -147,6 +147,11 @@ c.getContext('2d').drawImage(img,0,0,c.width,c.height);
 document.getElementById(hiddenId).value=c.toDataURL('image/jpeg',0.72)};
 img.src=r.result};r.readAsDataURL(f)}
 </script>"""
+def photo_btn(file_id,hidden_id):
+ return ("<label for="+file_id+" style='"+GOLD_BTN+"'>📸 Add Photo</label>"
+ "<input id="+file_id+" type=file accept='image/*' style='display:none' "
+ "onchange=\"photoToText(this,'"+hidden_id+"');this.previousElementSibling.innerText='✅ Photo Added'\">"
+ "<input type=hidden name=photo id="+hidden_id+">")
 def nav_bar():
  links=[("/admin","⌂"),("/records?shop=Shop%201","S1"),("/records?shop=Shop%202","S2"),("/messages","💬")]
  h="<div class='dock'>"
@@ -161,7 +166,7 @@ def header(title):
  h+="<meta name='theme-color' content='#050816'>"
  h+="<link href='https://fonts.googleapis.com/css2?family=Orbitron:wght@600;800;900&family=Inter:wght@500;700;800;900&display=swap' rel='stylesheet'>"
  h+="<style>*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}"
- h+="body{font-family:Inter,Arial,sans-serif;margin:0;padding:22px 14px 14px;color:#07113d;min-height:100vh;overflow-x:hidden;"
+ h+="body{font-family:Inter,Arial,sans-serif;margin:0;padding:36px 14px 14px;color:#07113d;min-height:100vh;overflow-x:hidden;"
  h+="background:linear-gradient(160deg,rgba(3,5,25,.45),rgba(7,17,61,.30) 35%,rgba(128,0,32,.28) 68%,rgba(20,0,50,.45)),"
  h+="url('https://images.unsplash.com/photo-1441986300917-64674bd600d8?w=1600&q=80&auto=format&fit=crop');"
  h+="background-size:cover;background-position:center;background-attachment:fixed}"
@@ -380,11 +385,6 @@ def stock():
   return redirect("/stock")
  rows=q("SELECT * FROM stock WHERE shop='Shop 2' ORDER BY item")
  page=header("Stock")+topbar(me)+"<div class=card>"+SMALL_LOGO+"<h2>SHOP 2 STOCK</h2>"+PHOTO_JS
- page+="<form method=post><input name=item placeholder='Item name' required><input name=qty type=number placeholder='How many remaining'>"
- page+=("<input name=buy_price placeholder='Buying price - Admin only'>" if me=="ADMIN" else "<input type=hidden name=buy_price value=0>")
- page+="<input name=sell_price placeholder='Selling price'>"
- page+="<label><b>Item Photo</b></label><input type=file accept='image/*' onchange=\"photoToText(this,'stockPhoto')\">"
- page+="<input type=hidden name=photo id=stockPhoto><button>Save Stock</button></form>"
  page+="<div class=wrap><table><tr><th>Photo</th><th>Item</th><th>Left</th><th>Sell</th>"
  if me=="ADMIN":
   page+="<th>Buy</th><th>Profit</th>"
@@ -398,7 +398,13 @@ def stock():
   if me=="ADMIN":
    page+="<td>"+fmt(val(r,'buy_price'))+"</td><td>"+fmt((val(r,'sell_price') or 0)-(val(r,'buy_price') or 0))+"</td>"
   page+="<td><a class=del href=/delete-stock/"+str(val(r,'id'))+">Delete</a></td></tr>"
- page+="</table></div><a href='"+("/admin" if me=="ADMIN" else "/shop")+"' style='"+BLUE_BTN+"'>Back</a></div>"+OFF
+ page+="</table></div>"
+ page+="<h3 style='margin-top:26px'>Add Stock</h3>"
+ page+="<form method=post><input name=item placeholder='Item name' required><input name=qty type=number placeholder='How many remaining'>"
+ page+=("<input name=buy_price placeholder='Buying price - Admin only'>" if me=="ADMIN" else "<input type=hidden name=buy_price value=0>")
+ page+="<input name=sell_price placeholder='Selling price'>"+photo_btn("stockFile","stockPhoto")
+ page+="<button>Save Stock</button></form>"
+ page+="<a href='"+("/admin" if me=="ADMIN" else "/shop")+"' style='"+BLUE_BTN+"'>Back</a></div>"+OFF
  return page
 
 @app.route("/delete-stock/<int:sid>")
@@ -419,12 +425,13 @@ def expenses():
  rows=q("SELECT * FROM expenses WHERE date=%s ORDER BY id DESC",(today,)) if me=="ADMIN" else q("SELECT * FROM expenses WHERE shop=%s AND date=%s ORDER BY id DESC",(me,today))
  total=sum(val(r,'amount') or 0 for r in rows)
  page=header("Expenses")+topbar(me)+"<div class=card>"+SMALL_LOGO+"<h2>EXPENSES</h2><h3>Today: UGX "+fmt(total)+"</h3>"
- page+="<form method=post><input name=reason placeholder='Reason' required><input name=amount placeholder='Amount' required><button>Save Expense</button></form>"
  page+="<div class=wrap><table><tr><th>Shop</th><th>Reason</th><th>Amount</th><th></th></tr>"
  for r in rows:
   page+="<tr><td>"+str(val(r,'shop'))+"</td><td>"+str(val(r,'reason'))+"</td><td>"+fmt(val(r,'amount'))+"</td>"
   page+="<td><a class=del href=/delete-expense/"+str(val(r,'id'))+">Delete</a></td></tr>"
- page+="</table></div><a href='"+("/admin" if me=="ADMIN" else "/shop")+"' style='"+BLUE_BTN+"'>Back</a></div>"+OFF
+ page+="</table></div><h3 style='margin-top:26px'>Add Expense</h3>"
+ page+="<form method=post><input name=reason placeholder='Reason' required><input name=amount placeholder='Amount' required><button>Save Expense</button></form>"
+ page+="<a href='"+("/admin" if me=="ADMIN" else "/shop")+"' style='"+BLUE_BTN+"'>Back</a></div>"+OFF
  return page
 
 @app.route("/delete-expense/<int:eid>")
@@ -565,15 +572,6 @@ def orders():
   return redirect("/orders")
  custs=q("SELECT * FROM customers ORDER BY name")
  page=header("Orders")+topbar(me)+"<div class=card>"+SMALL_LOGO+"<h2>ORDERS</h2>"+PHOTO_JS
- page+="<form method=post><input name=customer list=custlist placeholder='Customer name' required><datalist id=custlist>"
- for c in custs:
-  page+="<option value=\""+str(val(c,'name'))+"\">"
- page+="</datalist><input name=phone placeholder='Customer phone e.g. 0700000000'>"
- page+="<input name=item placeholder='Item ordered' required>"
- page+="<div style='display:grid;grid-template-columns:1fr 2fr;gap:10px'><input name=qty type=number value=1 min=1>"
- page+="<input name=price placeholder='Price each' required></div><input name=paid placeholder='Paid now'>"
- page+="<label><b>Photo of Item</b></label><input type=file accept='image/*' onchange=\"photoToText(this,'orderPhoto')\">"
- page+="<input type=hidden name=photo id=orderPhoto><button>Save Order</button></form>"
  for r in q("SELECT * FROM orders ORDER BY id DESC LIMIT 100"):
   name=str(val(r,'customer'));phone=customer_phone(name)
   page+="<div style='"+glass_box()+"'>"
@@ -588,6 +586,15 @@ def orders():
   if (val(r,'balance') or 0)>0:
    page+="<form method=post action=/pay-order/"+str(val(r,'id'))+"><input name=amount placeholder='Payment amount'><button>Record Payment</button></form>"
   page+="<a class=del href=/delete-order/"+str(val(r,'id'))+">Delete Order</a></div>"
+ page+="<h3 style='margin-top:26px'>Add New Order</h3>"
+ page+="<form method=post><input name=customer list=custlist placeholder='Customer name' required><datalist id=custlist>"
+ for c in custs:
+  page+="<option value=\""+str(val(c,'name'))+"\">"
+ page+="</datalist><input name=phone placeholder='Customer phone e.g. 0700000000'>"
+ page+="<input name=item placeholder='Item ordered' required>"
+ page+="<div style='display:grid;grid-template-columns:1fr 2fr;gap:10px'><input name=qty type=number value=1 min=1>"
+ page+="<input name=price placeholder='Price each' required></div><input name=paid placeholder='Paid now'>"
+ page+=photo_btn("orderFile","orderPhoto")+"<button>Save Order</button></form>"
  page+="<a href='"+("/admin" if me=="ADMIN" else "/shop")+"' style='"+BLUE_BTN+"'>Back</a></div>"+OFF
  return page
 
@@ -619,11 +626,6 @@ def credits():
   return redirect("/credits")
  custs=q("SELECT * FROM customers ORDER BY name")
  page=header("Credit")+topbar(me)+"<div class=card>"+SMALL_LOGO+"<h2>CREDIT BOOK</h2>"
- page+="<form method=post><input name=customer list=custlist placeholder='Customer name' required><datalist id=custlist>"
- for c in custs:
-  page+="<option value=\""+str(val(c,'name'))+"\">"
- page+="</datalist><input name=phone placeholder='Customer phone'><input name=amount placeholder='Credit amount' required>"
- page+="<input name=note placeholder='Note / item'><button>Save Credit</button></form>"
  for r in q("SELECT * FROM credits ORDER BY id DESC LIMIT 100"):
   paid=val(q("SELECT COALESCE(SUM(amount),0) AS s FROM credit_payments WHERE credit_id=%s",(val(r,'id'),))[0],'s') or 0
   bal=max((val(r,'amount') or 0)-paid,0);name=str(val(r,'customer'));phone=customer_phone(name)
@@ -636,6 +638,12 @@ def credits():
   if bal>0:
    page+="<form method=post action=/pay-credit/"+str(val(r,'id'))+"><input name=amount placeholder='Payment amount'><button>Record Payment</button></form>"
   page+="<a class=del href=/delete-credit/"+str(val(r,'id'))+">Delete Credit</a></div>"
+ page+="<h3 style='margin-top:26px'>Add Credit</h3>"
+ page+="<form method=post><input name=customer list=custlist placeholder='Customer name' required><datalist id=custlist>"
+ for c in custs:
+  page+="<option value=\""+str(val(c,'name'))+"\">"
+ page+="</datalist><input name=phone placeholder='Customer phone'><input name=amount placeholder='Credit amount' required>"
+ page+="<input name=note placeholder='Note / item'><button>Save Credit</button></form>"
  page+="<a href='"+("/admin" if me=="ADMIN" else "/shop")+"' style='"+BLUE_BTN+"'>Back</a></div>"+OFF
  return page
 
