@@ -107,7 +107,6 @@ def big_btn(bg,color,shadow):
  return ("display:block;text-align:center;background:"+bg+";color:"+color+";font-weight:900;font-size:17px;padding:17px;border-radius:20px;text-decoration:none;margin:13px 0;border:1px solid rgba(255,255,255,.85);backdrop-filter:blur(16px);cursor:pointer;box-shadow:0 14px 30px rgba(0,0,0,.32),0 0 22px "+shadow+",inset 0 1px 0 rgba(255,255,255,.9)")
 GOLD_BTN=big_btn("linear-gradient(135deg,rgba(255,243,160,.92),rgba(255,215,0,.85),rgba(230,168,23,.85))","#07113d","rgba(255,215,0,.6)")
 BLUE_BTN=big_btn("linear-gradient(135deg,rgba(0,229,255,.78),rgba(22,36,124,.85),rgba(7,17,61,.88))","white","rgba(0,229,255,.55)")
-GREEN_BTN=big_btn("linear-gradient(135deg,rgba(185,242,200,.92),rgba(92,255,157,.85),rgba(26,188,156,.85))","#063d2a","rgba(92,255,157,.6)")
 WA_BTN=big_btn("linear-gradient(135deg,rgba(92,255,157,.92),rgba(37,211,102,.88),rgba(18,140,74,.88))","white","rgba(37,211,102,.6)")
 GLASS=("background:linear-gradient(145deg,rgba(255,255,255,.22),rgba(255,255,255,.06));backdrop-filter:blur(26px) saturate(190%);-webkit-backdrop-filter:blur(26px) saturate(190%);border:1px solid rgba(255,255,255,.82);box-shadow:0 22px 50px rgba(0,0,0,.35),inset 0 1px 0 rgba(255,255,255,.95);")
 CLOCK="""
@@ -138,6 +137,21 @@ async function pickContact(){
 </script>"""
 def pick_btn():
  return "<button type=button onclick='pickContact()' style='color:#063d2a;background:linear-gradient(135deg,rgba(185,242,200,.94),rgba(92,255,157,.88))'>📇 Pick from Phone Contacts</button>"+CONTACT_JS
+COPY_JS="""
+<script>
+async function copyReceipt(id,btn){
+ let x=document.getElementById(id);let t=x.value;
+ try{await navigator.clipboard.writeText(t)}
+ catch(e){x.style.position='static';x.style.left='0';x.select();document.execCommand('copy');x.style.position='absolute';x.style.left='-9999px'}
+ let old=btn.innerText;btn.innerText='✅ Copied! Paste in WhatsApp';
+ setTimeout(()=>btn.innerText=old,2500);
+}
+</script>"""
+def copy_btn(text,rid,label="📋 Copy Full Order for WhatsApp"):
+ safe=str(text).replace("&","&amp;").replace("<","&lt;")
+ return ("<textarea id="+rid+" style='position:absolute;left:-9999px;height:1px'>"+safe+"</textarea>"
+ "<button type=button onclick=\"copyReceipt('"+rid+"',this)\" "
+ "style='color:white;background:linear-gradient(135deg,rgba(92,255,157,.92),rgba(37,211,102,.88),rgba(18,140,74,.88))'>"+label+"</button>")
 def nav_bar():
  h="<div class='dock'>"
  for url,txt in [("/admin","⌂"),("/records?shop=Shop%201","S1"),("/records?shop=Shop%202","S2"),("/messages","💬")]:
@@ -157,22 +171,22 @@ def header(title):
  h+=".brand{font-family:Orbitron;font-size:25px;font-weight:900;letter-spacing:2px;margin-top:12px;color:#07113d;text-shadow:0 2px 0 rgba(255,255,255,.7),0 0 24px rgba(255,215,0,.8)}"
  h+=".subbrand{letter-spacing:5px;color:#800020;font-weight:900;font-size:12px;margin-top:3px}"
  h+=".neonline{width:170px;height:4px;margin:12px auto;border-radius:99px;background:linear-gradient(90deg,transparent,#00e5ff,#FFD700,#ff0080,#5CFF9D,transparent);background-size:200% 100%;animation:shine 3s linear infinite;box-shadow:0 0 18px #FFD700}"
- h+=".clockbox{text-align:center;margin:14px 0;color:#FFD700;border-radius:22px;padding:13px;background:linear-gradient(135deg,rgba(5,8,35,.62),rgba(128,0,32,.48),rgba(42,10,74,.58));backdrop-filter:blur(20px);border:1px solid rgba(0,229,255,.75);box-shadow:0 0 30px rgba(0,229,255,.32),inset 0 1px 0 rgba(255,255,255,.5)}"
+ h+=".clockbox{text-align:center;margin:14px 0;color:#FFD700;border-radius:22px;padding:13px;background:linear-gradient(135deg,rgba(5,8,35,.62),rgba(128,0,32,.48),rgba(42,10,74,.58));backdrop-filter:blur(20px);border:1px solid rgba(0,229,255,.75);box-shadow:0 0 30px rgba(0,229,255,.32)}"
  h+="#hcf-clock{font-family:Orbitron;font-size:36px;font-weight:900;letter-spacing:3px;text-shadow:0 0 20px rgba(255,215,0,.9)}#hcf-date{color:#b9f2c8;font-size:13px;font-weight:800}"
  h+="h2{font-family:Orbitron;color:#07113d;letter-spacing:1px}h3{color:#800020}h2,h3{text-align:center}"
- h+="input,select,textarea{width:100%;padding:15px;margin:7px 0;border:1px solid rgba(255,255,255,.9);border-radius:17px;font-size:16px;font-weight:700;color:#07113d;background:rgba(255,255,255,.30);backdrop-filter:blur(16px);outline:none;box-shadow:inset 0 1px 0 #fff,0 8px 20px rgba(0,0,0,.12);transition:.25s}"
+ h+="input,select,textarea{width:100%;padding:15px;margin:7px 0;border:1px solid rgba(255,255,255,.9);border-radius:17px;font-size:16px;font-weight:700;color:#07113d;background:rgba(255,255,255,.30);backdrop-filter:blur(16px);outline:none;box-shadow:inset 0 1px 0 #fff,0 8px 20px rgba(0,0,0,.12)}"
  h+="input:focus,select:focus,textarea:focus{border-color:#00e5ff;background:rgba(255,255,255,.62);box-shadow:0 0 0 3px rgba(0,229,255,.35),0 0 28px rgba(0,229,255,.55)}"
- h+="button{width:100%;padding:16px;margin:9px 0;border:1px solid rgba(255,255,255,.85);border-radius:19px;font-weight:900;font-size:17px;cursor:pointer;color:#07113d;background:linear-gradient(135deg,rgba(255,243,160,.94),rgba(255,215,0,.88),rgba(230,168,23,.88));box-shadow:0 12px 28px rgba(0,0,0,.28),0 0 24px rgba(255,215,0,.55),inset 0 1px 0 #fff;transition:.2s}"
+ h+="button{width:100%;padding:16px;margin:9px 0;border:1px solid rgba(255,255,255,.85);border-radius:19px;font-weight:900;font-size:17px;cursor:pointer;color:#07113d;background:linear-gradient(135deg,rgba(255,243,160,.94),rgba(255,215,0,.88),rgba(230,168,23,.88));box-shadow:0 12px 28px rgba(0,0,0,.28),0 0 24px rgba(255,215,0,.55),inset 0 1px 0 #fff}"
  h+="form:nth-of-type(2n) button{color:white;background:linear-gradient(135deg,rgba(0,229,255,.82),rgba(22,36,124,.88))}form:nth-of-type(3n) button{color:#FFD700;background:linear-gradient(135deg,rgba(255,0,128,.76),rgba(128,0,32,.88))}form:nth-of-type(4n) button{color:#063d2a;background:linear-gradient(135deg,rgba(185,242,200,.94),rgba(92,255,157,.88))}"
  h+="button:active,a:active{transform:scale(.97)}table{width:100%;border-collapse:collapse}th,td{padding:11px;border-bottom:1px solid rgba(255,255,255,.55);text-align:left}"
- h+="th{background:linear-gradient(135deg,rgba(7,17,61,.82),rgba(128,0,32,.78));color:#FFD700;font-family:Orbitron;font-size:12px;letter-spacing:1px}tr:nth-child(even) td{background:rgba(255,255,255,.20)}"
+ h+="th{background:linear-gradient(135deg,rgba(7,17,61,.82),rgba(128,0,32,.78));color:#FFD700;font-family:Orbitron;font-size:12px}tr:nth-child(even) td{background:rgba(255,255,255,.20)}"
  h+=".wrap{overflow-x:auto;border-radius:20px;background:rgba(255,255,255,.14);backdrop-filter:blur(18px);border:1px solid rgba(255,255,255,.75)}"
  h+=".del{color:#d32f2f;font-weight:900;text-decoration:none}.edit{color:#128C4A;font-weight:900;text-decoration:none}a{color:#16247c;font-weight:800}"
- h+=".topbar{position:relative;z-index:2;max-width:760px;margin:0 auto 10px;color:white;padding:13px 16px;border-radius:20px;display:flex;justify-content:space-between;font-family:Orbitron;font-size:11px;letter-spacing:1px;border:1px solid rgba(0,229,255,.7);background:linear-gradient(90deg,rgba(5,8,35,.62),rgba(128,0,32,.52));backdrop-filter:blur(20px);box-shadow:0 0 26px rgba(0,229,255,.28)}.topbar b{color:#FFD700}"
+ h+=".topbar{position:relative;z-index:2;max-width:760px;margin:0 auto 10px;color:white;padding:13px 16px;border-radius:20px;display:flex;justify-content:space-between;font-family:Orbitron;font-size:11px;border:1px solid rgba(0,229,255,.7);background:linear-gradient(90deg,rgba(5,8,35,.62),rgba(128,0,32,.52));backdrop-filter:blur(20px)}.topbar b{color:#FFD700}"
  h+=".dock{position:relative;z-index:2;display:flex;gap:8px;max-width:760px;margin:12px auto;padding:8px;border-radius:99px;"+GLASS+"}"
- h+=".dock a{flex:1;text-align:center;padding:13px 0;font-family:Orbitron;font-weight:900;font-size:16px;color:#07113d;text-decoration:none;border-radius:99px;background:linear-gradient(145deg,rgba(255,255,255,.55),rgba(255,215,0,.45));border:1px solid rgba(255,255,255,.9);box-shadow:0 8px 20px rgba(0,0,0,.18)}"
+ h+=".dock a{flex:1;text-align:center;padding:13px 0;font-family:Orbitron;font-weight:900;font-size:16px;color:#07113d;text-decoration:none;border-radius:99px;background:linear-gradient(145deg,rgba(255,255,255,.55),rgba(255,215,0,.45));border:1px solid rgba(255,255,255,.9)}"
  h+=".low{background:rgba(255,225,225,.78)!important;color:#d32f2f;font-weight:900}"
- h+=".tile{display:block;text-decoration:none;text-align:center;font-weight:900;padding:18px 8px;border-radius:24px;border:1px solid rgba(255,255,255,.85);backdrop-filter:blur(16px);box-shadow:0 15px 30px rgba(0,0,0,.28),inset 0 1px 0 rgba(255,255,255,.9)}"
+ h+=".tile{display:block;text-decoration:none;text-align:center;font-weight:900;padding:18px 8px;border-radius:24px;border:1px solid rgba(255,255,255,.85);backdrop-filter:blur(16px);box-shadow:0 15px 30px rgba(0,0,0,.28)}"
  h+="</style></head><body>"
  return h
 def topbar(me):
@@ -276,9 +290,10 @@ def receipt(sid):
   return redirect("/shop")
  r=r[0];total=(val(r,'qty') or 0)*(val(r,'price') or 0)
  text="♛ HEAVEN CLASSIC FASHIONS ♛\n"+str(val(r,'shop'))+"\nItem: "+str(val(r,'item'))+"\nQty: "+str(val(r,'qty'))+"\nPrice: UGX "+fmt(val(r,'price'))+"\nTOTAL: UGX "+fmt(total)+"\n"+str(val(r,'date'))+" "+str(val(r,'time'))+"\nThank you!"
- page=header("Receipt")+topbar(session["shop"])+"<div class=card>"+BIG_LOGO
+ page=header("Receipt")+topbar(session["shop"])+"<div class=card>"+BIG_LOGO+COPY_JS
  page+="<pre style='text-align:center;font-size:18px;font-weight:800;white-space:pre-wrap;background:rgba(255,255,255,.28);backdrop-filter:blur(16px);padding:18px;border-radius:22px;border:1px solid white'>"+text+"</pre>"
- page+="<a style='"+WA_BTN+"' href='https://wa.me/?text="+urllib.parse.quote(text)+"'>📲 Send Receipt to WhatsApp</a><a href=/shop style='"+BLUE_BTN+"'>Back</a></div>"+OFF
+ page+=copy_btn(text,"receipt1","📋 Copy Receipt for WhatsApp")
+ page+="<a href=/shop style='"+BLUE_BTN+"'>Back</a></div>"+OFF
  return page
 @app.route("/stock",methods=["GET","POST"])
 def stock():
@@ -397,21 +412,19 @@ def settings():
 def followup():
  if "shop" not in session:
   return redirect("/")
- page=header("Follow Up")+topbar(session["shop"])+"<div class=card>"+SMALL_LOGO+"<h2 style='color:#d32f2f'>FOLLOW UP TODAY</h2>"
+ page=header("Follow Up")+topbar(session["shop"])+"<div class=card>"+SMALL_LOGO+COPY_JS+"<h2 style='color:#d32f2f'>FOLLOW UP TODAY</h2>";n=0
  for r in q("SELECT customer,SUM(balance) AS bal,MIN(date) AS first_date FROM orders WHERE balance>0 GROUP BY customer ORDER BY first_date"):
-  name=str(val(r,'customer'));phone=customer_phone(name)
+  n+=1;name=str(val(r,'customer'))
   page+="<p class=low style='padding:13px;border-radius:16px'><b>"+name+"</b> • UGX "+fmt(val(r,'bal'))+" since "+str(val(r,'first_date'))+"</p>"
-  if phone:
-   msg="Hello "+name+", Heaven Classic reminder: your balance is UGX "+fmt(val(r,'bal'))+". Thank you."
-   page+="<a style='"+WA_BTN+"' href='https://wa.me/"+wa_number(phone)+"?text="+urllib.parse.quote(msg)+"'>📲 Send Reminder to WhatsApp</a>"
+  msg="♛ HEAVEN CLASSIC ♛\nHello "+name+", reminder: your order balance is UGX "+fmt(val(r,'bal'))+" since "+str(val(r,'first_date'))+". Thank you."
+  page+=copy_btn(msg,"fu"+str(n),"📋 Copy Reminder for WhatsApp")
  for r in q("SELECT * FROM credits ORDER BY date"):
   paid=q("SELECT COALESCE(SUM(amount),0) AS s FROM credit_payments WHERE credit_id=%s",(val(r,'id'),));bal=(val(r,'amount') or 0)-(val(paid[0],'s') or 0)
   if bal>0:
-   name=str(val(r,'customer'));phone=customer_phone(name)
+   n+=1;name=str(val(r,'customer'))
    page+="<p class=low style='padding:13px;border-radius:16px'><b>"+name+"</b> • Credit UGX "+fmt(bal)+" since "+str(val(r,'date'))+"</p>"
-   if phone:
-    msg="Hello "+name+", Heaven Classic reminder: your credit balance is UGX "+fmt(bal)+". Thank you."
-    page+="<a style='"+WA_BTN+"' href='https://wa.me/"+wa_number(phone)+"?text="+urllib.parse.quote(msg)+"'>📲 Send Reminder to WhatsApp</a>"
+   msg="♛ HEAVEN CLASSIC ♛\nHello "+name+", reminder: your credit balance is UGX "+fmt(bal)+" since "+str(val(r,'date'))+". Thank you."
+   page+=copy_btn(msg,"fu"+str(n),"📋 Copy Reminder for WhatsApp")
  page+="<a href='"+("/admin" if session["shop"]=="ADMIN" else "/shop")+"' style='"+BLUE_BTN+"'>Back</a></div>"+OFF
  return page
 def glass_box():
@@ -438,7 +451,7 @@ def orders():
     q("INSERT INTO order_payments(customer,amount,date,time) VALUES(%s,%s,%s,%s)",(customer,paid,today,now.strftime("%H:%M:%S")))
   return redirect("/orders")
  custs=q("SELECT * FROM customers ORDER BY name")
- page=header("Orders")+topbar(me)+"<div class=card>"+SMALL_LOGO+"<h2>ORDERS</h2>"+PHOTO_JS
+ page=header("Orders")+topbar(me)+"<div class=card>"+SMALL_LOGO+"<h2>ORDERS</h2>"+PHOTO_JS+COPY_JS
  rows=q("SELECT * FROM orders ORDER BY id DESC LIMIT 300")
  groups={};order=[]
  for r in rows:
@@ -447,8 +460,7 @@ def orders():
    groups[gid]=[];order.append(gid)
   groups[gid].append(r)
  for gid in order:
-  items=list(reversed(groups[gid]));first=items[0]
-  name=str(val(first,'customer'));phone=customer_phone(name)
+  items=list(reversed(groups[gid]));first=items[0];name=str(val(first,'customer'))
   total=sum(val(r,'total') or 0 for r in items);paid=sum(val(r,'paid') or 0 for r in items);balance=max(total-paid,0)
   page+="<div style='"+glass_box()+"'>"
   for r in items:
@@ -461,9 +473,11 @@ def orders():
   page+="<hr style='border:1px solid rgba(255,255,255,.8)'>"
   page+="<p>Total <b>"+fmt(total)+"</b> • Paid "+fmt(paid)+" • <b style='color:#d32f2f'>Balance "+fmt(balance)+"</b></p>"
   page+="<p><small>"+str(val(first,'shop'))+" • "+str(val(first,'date'))+" "+str(val(first,'time'))+"</small></p>"
-  receipt="♛ HEAVEN CLASSIC FASHIONS ♛\nHello "+name+", your order:"+lines+"\n----------------\nTOTAL: UGX "+fmt(total)+"\nPAID: UGX "+fmt(paid)+"\nBALANCE: UGX "+fmt(balance)+"\n"+str(val(first,'date'))+"\nThank you!"
-  link=("https://wa.me/"+wa_number(phone)+"?text=" if phone else "https://wa.me/?text=")+urllib.parse.quote(receipt)
-  page+="<a style='"+WA_BTN+"' href='"+link+"'>📲 Send Receipt to WhatsApp</a>"
+  receipt="♛ HEAVEN CLASSIC FASHIONS ♛\nHello "+name+", your order:"+lines
+  receipt+="\n----------------\nTOTAL: UGX "+fmt(total)+"\nPAID: UGX "+fmt(paid)+"\nBALANCE: UGX "+fmt(balance)
+  receipt+="\nDate: "+str(val(first,'date'))+" "+str(val(first,'time'))+"\nThank you!"
+  rid="r"+gid.replace(".","").replace("-","")
+  page+=copy_btn(receipt,rid,"📋 Copy Full Order for WhatsApp")
   if balance>0:
    page+="<form method=post action=/pay-order-group/"+gid+"><input name=amount placeholder='Payment amount'><button>Record Payment</button></form>"
   page+="<a class=del href=/delete-order-group/"+gid+">Delete Full Order</a></div>"
@@ -515,16 +529,17 @@ def credits():
    q("INSERT INTO credits(customer,amount,note,date,time) VALUES(%s,%s,%s,%s,%s)",(customer,clean_num(request.form.get("amount")),request.form.get("note",""),today,now.strftime("%H:%M:%S")))
   return redirect("/credits")
  custs=q("SELECT * FROM customers ORDER BY name")
- page=header("Credit")+topbar(me)+"<div class=card>"+SMALL_LOGO+"<h2>CREDIT BOOK</h2>"
+ page=header("Credit")+topbar(me)+"<div class=card>"+SMALL_LOGO+COPY_JS+"<h2>CREDIT BOOK</h2>"
  for r in q("SELECT * FROM credits ORDER BY id DESC LIMIT 100"):
   paid=val(q("SELECT COALESCE(SUM(amount),0) AS s FROM credit_payments WHERE credit_id=%s",(val(r,'id'),))[0],'s') or 0
-  bal=max((val(r,'amount') or 0)-paid,0);name=str(val(r,'customer'));phone=customer_phone(name)
+  bal=max((val(r,'amount') or 0)-paid,0);name=str(val(r,'customer'))
   page+="<div style='"+glass_box()+"'><p><b style='font-size:18px'>"+name+"</b> • "+str(val(r,'note') or "")+"</p>"
-  page+="<p>Credit <b>"+fmt(val(r,'amount'))+"</b> • Paid "+fmt(paid)+" • <b style='color:#d32f2f'>Balance "+fmt(bal)+"</b></p><p><small>"+str(val(r,'date'))+" "+str(val(r,'time'))+"</small></p>"
+  page+="<p>Credit <b>"+fmt(val(r,'amount'))+"</b> • Paid "+fmt(paid)+" • <b style='color:#d32f2f'>Balance "+fmt(bal)+"</b></p>"
+  page+="<p><small>"+str(val(r,'date'))+" "+str(val(r,'time'))+"</small></p>"
+  receipt="♛ HEAVEN CLASSIC FASHIONS ♛\nHello "+name+", your credit:\n• "+str(val(r,'note') or "Credit")+" = UGX "+fmt(val(r,'amount'))
+  receipt+="\nPAID: UGX "+fmt(paid)+"\nBALANCE: UGX "+fmt(bal)+"\nDate: "+str(val(r,'date'))+" "+str(val(r,'time'))+"\nThank you!"
+  page+=copy_btn(receipt,"cr"+str(val(r,'id')),"📋 Copy Credit for WhatsApp")
   if bal>0:
-   receipt="♛ HEAVEN CLASSIC ♛\nHello "+name+", your credit balance is UGX "+fmt(bal)+". Thank you."
-   link=("https://wa.me/"+wa_number(phone)+"?text=" if phone else "https://wa.me/?text=")+urllib.parse.quote(receipt)
-   page+="<a style='"+WA_BTN+"' href='"+link+"'>📲 Send Receipt to WhatsApp</a>"
    page+="<form method=post action=/pay-credit/"+str(val(r,'id'))+"><input name=amount placeholder='Payment amount'><button>Record Payment</button></form>"
   page+="<a class=del href=/delete-credit/"+str(val(r,'id'))+">Delete Credit</a></div>"
  page+="<h3 style='margin-top:26px'>Add Credit</h3>"
