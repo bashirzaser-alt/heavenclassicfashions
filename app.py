@@ -152,6 +152,28 @@ def photo_btn(file_id,hidden_id):
  "<input id="+file_id+" type=file accept='image/*' style='display:none' "
  "onchange=\"photoToText(this,'"+hidden_id+"');this.previousElementSibling.innerText='✅ Photo Added'\">"
  "<input type=hidden name=photo id="+hidden_id+">")
+CONTACT_JS="""
+<script>
+async function pickContact(){
+ if(!navigator.contacts||!navigator.contacts.select){
+  alert('Open this app in Chrome on Android to pick from contacts');return}
+ try{
+  let c=await navigator.contacts.select(['name','tel'],{multiple:false});
+  if(c.length){
+   document.querySelector('[name=customer]').value=(c[0].name&&c[0].name[0])||'';
+   document.getElementById('custPhone').value=(c[0].tel&&c[0].tel[0])||'';
+  }
+ }catch(e){}
+}
+</script>"""
+def pick_btn():
+ return ("<button type=button onclick='pickContact()' "
+ "style='color:#063d2a;background:linear-gradient(135deg,rgba(185,242,200,.94),rgba(92,255,157,.88))'>"
+ "📇 Pick from Phone Contacts</button>"+CONTACT_JS)
+def save_contact_btn(name,phone):
+ if not phone:
+  return ""
+ return "<a style='"+GREEN_BTN+"' href='/vcard?name="+u(name)+"&phone="+u(phone)+"'>💾 Save to Phone Contacts</a>"
 def nav_bar():
  links=[("/admin","⌂"),("/records?shop=Shop%201","S1"),("/records?shop=Shop%202","S2"),("/messages","💬")]
  h="<div class='dock'>"
@@ -259,8 +281,7 @@ def logout():
 def tiles(items):
  h="<div style='display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:16px'>"
  for url,icon,label,bg,col in items:
-  h+="<a class=tile href='"+url+"' style='color:"+col+";background:linear-gradient(145deg,"+bg+")'>"
-  h+="<div style='font-size:28px'>"+icon+"</div>"+label+"</a>"
+  h+="<a class=tile href='"+url+"' style='color:"+col+";background:linear-gradient(145deg,"+bg+")'><div style='font-size:28px'>"+icon+"</div>"+label+"</a>"
  return h+"</div>"
 @app.route("/shop",methods=["GET","POST"])
 def shop():
@@ -271,35 +292,27 @@ def shop():
   return redirect("/admin")
  now=kampala_now();today=now.strftime("%Y-%m-%d")
  if request.method=="POST":
-  item=request.form.get("item","").strip()
-  qty=clean_num(request.form.get("qty"),1);price=clean_num(request.form.get("price"))
+  item=request.form.get("item","").strip();qty=clean_num(request.form.get("qty"),1);price=clean_num(request.form.get("price"))
   if item and price>0:
    q("INSERT INTO sales(shop,item,qty,price,date,time,client_id) VALUES(%s,%s,%s,%s,%s,%s,%s)",(shop_name,item,qty,price,today,now.strftime("%H:%M:%S"),str(time.time())))
    reduce_stock(shop_name,item,qty)
   return redirect("/shop")
  rows=q("SELECT * FROM sales WHERE shop=%s AND date=%s ORDER BY id DESC",(shop_name,today))
  total=sum((val(r,'qty') or 0)*(val(r,'price') or 0) for r in rows)
- target=clean_num(get_setting("target_"+shop_name,"500000"),500000)
- pct=min(100,int(total*100/target)) if target else 0
- page=header(shop_name)+topbar(shop_name)+nav_bar()+"<div class=card>"+SMALL_LOGO+CLOCK+NET
- page+="<h2>"+shop_name.upper()+"</h2>"
+ target=clean_num(get_setting("target_"+shop_name,"500000"),500000);pct=min(100,int(total*100/target)) if target else 0
+ page=header(shop_name)+topbar(shop_name)+nav_bar()+"<div class=card>"+SMALL_LOGO+CLOCK+NET+"<h2>"+shop_name.upper()+"</h2>"
  page+="<div style='text-align:center;border-radius:24px;padding:16px;color:white;background:linear-gradient(135deg,rgba(5,8,35,.58),rgba(128,0,32,.45));border:1px solid rgba(255,215,0,.9);backdrop-filter:blur(18px)'>"
- page+="<div style='font-size:11px;letter-spacing:3px;color:#8be9ff;font-weight:900'>TODAY SALES</div>"
- page+="<div style='font-family:Orbitron;font-size:32px;font-weight:900;color:#FFD700'>UGX "+fmt(total)+"</div>"
- page+="<div style='font-weight:800'>Target "+fmt(target)+" • "+str(pct)+"%</div>"
- page+="<div style='height:12px;background:rgba(255,255,255,.25);border-radius:99px;margin-top:10px;overflow:hidden'>"
+ page+="<div style='font-size:11px;letter-spacing:3px;color:#8be9ff;font-weight:900'>TODAY SALES</div><div style='font-family:Orbitron;font-size:32px;font-weight:900;color:#FFD700'>UGX "+fmt(total)+"</div>"
+ page+="<div style='font-weight:800'>Target "+fmt(target)+" • "+str(pct)+"%</div><div style='height:12px;background:rgba(255,255,255,.25);border-radius:99px;margin-top:10px;overflow:hidden'>"
  page+="<div style='height:12px;width:"+str(pct)+"%;background:linear-gradient(90deg,#00e5ff,#FFD700,#5CFF9D);box-shadow:0 0 18px #FFD700'></div></div></div>"
  page+="<h3>New Sale</h3><form method=post><input name=item placeholder='Item name' required>"
- page+="<div style='display:grid;grid-template-columns:1fr 2fr;gap:10px'><input name=qty type=number value=1 min=1>"
- page+="<input name=price placeholder='Price UGX' required></div><button>Save Sale</button></form>"
+ page+="<div style='display:grid;grid-template-columns:1fr 2fr;gap:10px'><input name=qty type=number value=1 min=1><input name=price placeholder='Price UGX' required></div><button>Save Sale</button></form>"
  items=[("/orders","🛍️","Orders","rgba(255,232,115,.9),rgba(255,215,0,.82)","#07113d"),("/credits","📒","Credit","rgba(255,0,128,.72),rgba(128,0,32,.85)","#FFD700"),("/expenses","💸","Expenses","rgba(255,107,107,.85),rgba(211,47,47,.85)","white"),("/followup","🔴","Follow Up","rgba(255,107,107,.8),rgba(122,0,0,.88)","white"),("/messages","💬","Messages","rgba(92,255,157,.88),rgba(26,188,156,.85)","#063d2a")]
  if shop_name=="Shop 2":
   items.insert(2,("/stock","📦","Shop 2 Stock","rgba(0,229,255,.78),rgba(22,36,124,.88)","white"))
- page+=tiles(items)
- page+="<h3>Today Sales</h3><div class=wrap><table><tr><th>Item</th><th>Qty</th><th>Price</th><th></th></tr>"
+ page+=tiles(items)+"<h3>Today Sales</h3><div class=wrap><table><tr><th>Item</th><th>Qty</th><th>Price</th><th></th></tr>"
  for r in rows:
-  page+="<tr><td><b>"+str(val(r,'item'))+"</b></td><td>"+str(val(r,'qty'))+"</td><td>"+fmt(val(r,'price'))+"</td>"
-  page+="<td><a class=edit href=/edit-sale/"+str(val(r,'id'))+">Edit</a> <a href=/receipt/"+str(val(r,'id'))+">Receipt</a> <a class=del href=/delete-sale/"+str(val(r,'id'))+">Delete</a></td></tr>"
+  page+="<tr><td><b>"+str(val(r,'item'))+"</b></td><td>"+str(val(r,'qty'))+"</td><td>"+fmt(val(r,'price'))+"</td><td><a class=edit href=/edit-sale/"+str(val(r,'id'))+">Edit</a> <a href=/receipt/"+str(val(r,'id'))+">Receipt</a> <a class=del href=/delete-sale/"+str(val(r,'id'))+">Delete</a></td></tr>"
  page+="</table></div><a href=/logout style='"+BLUE_BTN+"'>Logout</a></div>"+OFF
  return page
 @app.route("/sync",methods=["POST"])
@@ -324,11 +337,8 @@ def edit_sale(sid):
  r=q("SELECT * FROM sales WHERE id=%s",(sid,))
  if not r:
   return redirect("/shop")
- r=r[0]
- page=header("Edit Sale")+topbar(session["shop"])+"<div class=card>"+SMALL_LOGO+"<h2>EDIT SALE</h2>"
- page+="<form method=post><input name=item value=\""+str(val(r,'item'))+"\">"
- page+="<input name=qty type=number value="+str(val(r,'qty'))+"><input name=price value="+str(val(r,'price'))+">"
- page+="<button>Save Edit</button></form></div>"+OFF
+ r=r[0];page=header("Edit Sale")+topbar(session["shop"])+"<div class=card>"+SMALL_LOGO+"<h2>EDIT SALE</h2>"
+ page+="<form method=post><input name=item value=\""+str(val(r,'item'))+"\"><input name=qty type=number value="+str(val(r,'qty'))+"><input name=price value="+str(val(r,'price'))+"><button>Save Edit</button></form></div>"+OFF
  return page
 @app.route("/delete-sale/<int:sid>")
 def delete_sale(sid):
@@ -346,8 +356,7 @@ def receipt(sid):
  text="♛ HEAVEN CLASSIC FASHIONS ♛\n"+str(val(r,'shop'))+"\nItem: "+str(val(r,'item'))+"\nQty: "+str(val(r,'qty'))+"\nPrice: UGX "+fmt(val(r,'price'))+"\nTOTAL: UGX "+fmt(total)+"\n"+str(val(r,'date'))+" "+str(val(r,'time'))+"\nThank you!"
  page=header("Receipt")+topbar(session["shop"])+"<div class=card>"+BIG_LOGO
  page+="<pre style='text-align:center;font-size:18px;font-weight:800;white-space:pre-wrap;background:rgba(255,255,255,.28);backdrop-filter:blur(16px);padding:18px;border-radius:22px;border:1px solid white'>"+text+"</pre>"
- page+="<a style='"+WA_BTN+"' href='https://wa.me/?text="+urllib.parse.quote(text)+"'>Send Receipt WhatsApp</a>"
- page+="<a href=/shop style='"+BLUE_BTN+"'>Back</a></div>"+OFF
+ page+="<a style='"+WA_BTN+"' href='https://wa.me/?text="+urllib.parse.quote(text)+"'>Send Receipt WhatsApp</a><a href=/shop style='"+BLUE_BTN+"'>Back</a></div>"+OFF
  return page
 @app.route("/stock",methods=["GET","POST"])
 def stock():
@@ -368,19 +377,16 @@ def stock():
   page+="<th>Buy</th><th>Profit</th>"
  page+="<th></th></tr>"
  for r in rows:
-  low=(val(r,'qty') or 0)<=3
-  page+="<tr class='"+("low" if low else "")+"'><td>"
+  low=(val(r,'qty') or 0)<=3;page+="<tr class='"+("low" if low else "")+"'><td>"
   if val(r,'photo'):
    page+="<img src='"+str(val(r,'photo'))+"' style='width:55px;height:55px;object-fit:cover;border-radius:14px;border:2px solid white'>"
   page+="</td><td><b>"+str(val(r,'item'))+"</b>"+(" ⚠ Low stock" if low else "")+"</td><td>"+str(val(r,'qty'))+"</td><td>"+fmt(val(r,'sell_price'))+"</td>"
   if me=="ADMIN":
    page+="<td>"+fmt(val(r,'buy_price'))+"</td><td>"+fmt((val(r,'sell_price') or 0)-(val(r,'buy_price') or 0))+"</td>"
   page+="<td><a class=del href=/delete-stock/"+str(val(r,'id'))+">Delete</a></td></tr>"
- page+="</table></div><h3 style='margin-top:26px'>Add Stock</h3>"
- page+="<form method=post><input name=item placeholder='Item name' required><input name=qty type=number placeholder='How many remaining'>"
+ page+="</table></div><h3 style='margin-top:26px'>Add Stock</h3><form method=post><input name=item placeholder='Item name' required><input name=qty type=number placeholder='How many remaining'>"
  page+=("<input name=buy_price placeholder='Buying price - Admin only'>" if me=="ADMIN" else "<input type=hidden name=buy_price value=0>")
- page+="<input name=sell_price placeholder='Selling price'>"+photo_btn("stockFile","stockPhoto")
- page+="<button>Save Stock</button></form>"
+ page+="<input name=sell_price placeholder='Selling price'>"+photo_btn("stockFile","stockPhoto")+"<button>Save Stock</button></form>"
  page+="<a href='"+("/admin" if me=="ADMIN" else "/shop")+"' style='"+BLUE_BTN+"'>Back</a></div>"+OFF
  return page
 @app.route("/delete-stock/<int:sid>")
@@ -394,16 +400,13 @@ def expenses():
   return redirect("/")
  me=session["shop"];now=kampala_now();today=now.strftime("%Y-%m-%d")
  if request.method=="POST":
-  q("INSERT INTO expenses(reason,amount,shop,date,time) VALUES(%s,%s,%s,%s,%s)",(request.form.get("reason",""),clean_num(request.form.get("amount")),me,today,now.strftime("%H:%M:%S")))
-  return redirect("/expenses")
+  q("INSERT INTO expenses(reason,amount,shop,date,time) VALUES(%s,%s,%s,%s,%s)",(request.form.get("reason",""),clean_num(request.form.get("amount")),me,today,now.strftime("%H:%M:%S")));return redirect("/expenses")
  rows=q("SELECT * FROM expenses WHERE date=%s ORDER BY id DESC",(today,)) if me=="ADMIN" else q("SELECT * FROM expenses WHERE shop=%s AND date=%s ORDER BY id DESC",(me,today))
  total=sum(val(r,'amount') or 0 for r in rows)
- page=header("Expenses")+topbar(me)+"<div class=card>"+SMALL_LOGO+"<h2>EXPENSES</h2><h3>Today: UGX "+fmt(total)+"</h3>"
- page+="<div class=wrap><table><tr><th>Shop</th><th>Reason</th><th>Amount</th><th></th></tr>"
+ page=header("Expenses")+topbar(me)+"<div class=card>"+SMALL_LOGO+"<h2>EXPENSES</h2><h3>Today: UGX "+fmt(total)+"</h3><div class=wrap><table><tr><th>Shop</th><th>Reason</th><th>Amount</th><th></th></tr>"
  for r in rows:
   page+="<tr><td>"+str(val(r,'shop'))+"</td><td>"+str(val(r,'reason'))+"</td><td>"+fmt(val(r,'amount'))+"</td><td><a class=del href=/delete-expense/"+str(val(r,'id'))+">Delete</a></td></tr>"
- page+="</table></div><h3 style='margin-top:26px'>Add Expense</h3>"
- page+="<form method=post><input name=reason placeholder='Reason' required><input name=amount placeholder='Amount' required><button>Save Expense</button></form>"
+ page+="</table></div><h3 style='margin-top:26px'>Add Expense</h3><form method=post><input name=reason placeholder='Reason' required><input name=amount placeholder='Amount' required><button>Save Expense</button></form>"
  page+="<a href='"+("/admin" if me=="ADMIN" else "/shop")+"' style='"+BLUE_BTN+"'>Back</a></div>"+OFF
  return page
 @app.route("/delete-expense/<int:eid>")
@@ -414,12 +417,9 @@ def records():
  if "shop" not in session:
   return redirect("/")
  shop_name=request.args.get("shop","Shop 1");date=request.args.get("date",kampala_now().strftime("%Y-%m-%d"))
- rows=q("SELECT * FROM sales WHERE shop=%s AND date=%s ORDER BY id DESC",(shop_name,date))
- total=sum((val(r,'qty') or 0)*(val(r,'price') or 0) for r in rows)
- page=header("Records")+topbar(session["shop"])+nav_bar()+"<div class=card>"+SMALL_LOGO
- page+="<h2>"+shop_name.upper()+"</h2><h3>"+date+" • UGX "+fmt(total)+"</h3>"
- page+="<form><input type=hidden name=shop value='"+shop_name+"'><input type=date name=date value="+date+"><button>Check Date</button></form>"
- page+="<div class=wrap><table><tr><th>Time</th><th>Item</th><th>Qty</th><th>Price</th><th></th></tr>"
+ rows=q("SELECT * FROM sales WHERE shop=%s AND date=%s ORDER BY id DESC",(shop_name,date));total=sum((val(r,'qty') or 0)*(val(r,'price') or 0) for r in rows)
+ page=header("Records")+topbar(session["shop"])+nav_bar()+"<div class=card>"+SMALL_LOGO+"<h2>"+shop_name.upper()+"</h2><h3>"+date+" • UGX "+fmt(total)+"</h3>"
+ page+="<form><input type=hidden name=shop value='"+shop_name+"'><input type=date name=date value="+date+"><button>Check Date</button></form><div class=wrap><table><tr><th>Time</th><th>Item</th><th>Qty</th><th>Price</th><th></th></tr>"
  for r in rows:
   page+="<tr><td>"+str(val(r,'time'))+"</td><td><b>"+str(val(r,'item'))+"</b></td><td>"+str(val(r,'qty'))+"</td><td>"+fmt(val(r,'price'))+"</td><td><a class=edit href=/edit-sale/"+str(val(r,'id'))+">Edit</a> <a class=del href=/delete-sale/"+str(val(r,'id'))+">Delete</a></td></tr>"
  return page+"</table></div></div>"+OFF
@@ -429,19 +429,14 @@ def admin():
   return redirect("/")
  today=kampala_now().strftime("%Y-%m-%d");totals={};grand=0
  for shop_name in ["Shop 1","Shop 2"]:
-  rows=q("SELECT * FROM sales WHERE shop=%s AND date=%s",(shop_name,today))
-  totals[shop_name]=sum((val(r,'qty') or 0)*(val(r,'price') or 0) for r in rows);grand+=totals[shop_name]
- exp_total=sum(val(r,'amount') or 0 for r in q("SELECT * FROM expenses WHERE date=%s",(today,)))
- low=q("SELECT * FROM stock WHERE shop='Shop 2' AND qty<=3 ORDER BY qty")
+  rows=q("SELECT * FROM sales WHERE shop=%s AND date=%s",(shop_name,today));totals[shop_name]=sum((val(r,'qty') or 0)*(val(r,'price') or 0) for r in rows);grand+=totals[shop_name]
+ exp_total=sum(val(r,'amount') or 0 for r in q("SELECT * FROM expenses WHERE date=%s",(today,)));low=q("SELECT * FROM stock WHERE shop='Shop 2' AND qty<=3 ORDER BY qty")
  page=header("Admin")+topbar("ADMIN")+nav_bar()+"<div class=card>"+SMALL_LOGO+CLOCK+NET
- page+="<div style='text-align:center;border-radius:24px;padding:18px;color:white;background:linear-gradient(135deg,rgba(5,8,35,.58),rgba(128,0,32,.45));border:1px solid rgba(255,215,0,.9);backdrop-filter:blur(18px)'>"
- page+="<div style='font-size:11px;letter-spacing:3px;color:#8be9ff;font-weight:900'>BOTH SHOPS TODAY</div>"
- page+="<div style='font-family:Orbitron;font-size:34px;font-weight:900;color:#FFD700'>UGX "+fmt(grand)+"</div>"
- page+="<div style='color:#b9f2c8;font-weight:900'>After Expenses: UGX "+fmt(grand-exp_total)+"</div></div>"
+ page+="<div style='text-align:center;border-radius:24px;padding:18px;color:white;background:linear-gradient(135deg,rgba(5,8,35,.58),rgba(128,0,32,.45));border:1px solid rgba(255,215,0,.9);backdrop-filter:blur(18px)'><div style='font-size:11px;letter-spacing:3px;color:#8be9ff;font-weight:900'>BOTH SHOPS TODAY</div>"
+ page+="<div style='font-family:Orbitron;font-size:34px;font-weight:900;color:#FFD700'>UGX "+fmt(grand)+"</div><div style='color:#b9f2c8;font-weight:900'>After Expenses: UGX "+fmt(grand-exp_total)+"</div></div>"
  page+="<div style='display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:14px'>"
  for shop_name in ["Shop 1","Shop 2"]:
-  page+="<a href='/records?shop="+u(shop_name)+"' style='text-decoration:none;color:#07113d;border-radius:24px;padding:16px;text-align:center;"+GLASS+"'>"
-  page+="<div style='color:#800020;font-family:Orbitron;font-weight:900'>"+shop_name.upper()+"</div><div style='font-size:24px;font-weight:900;margin:6px 0'>"+fmt(totals[shop_name])+"</div><div style='font-size:12px;font-weight:800'>Tap to see records</div></a>"
+  page+="<a href='/records?shop="+u(shop_name)+"' style='text-decoration:none;color:#07113d;border-radius:24px;padding:16px;text-align:center;"+GLASS+"'><div style='color:#800020;font-family:Orbitron;font-weight:900'>"+shop_name.upper()+"</div><div style='font-size:24px;font-weight:900;margin:6px 0'>"+fmt(totals[shop_name])+"</div><div style='font-size:12px;font-weight:800'>Tap to see records</div></a>"
  page+="</div><div style='display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:12px'>"
  page+="<div style='border-radius:24px;padding:15px;text-align:center;"+GLASS+"'><div style='color:#d32f2f;font-weight:900;font-size:12px'>EXPENSES</div><div style='font-size:22px;font-weight:900'>"+fmt(exp_total)+"</div></div>"
  page+="<a href=/stock style='text-decoration:none;color:#07113d;border-radius:24px;padding:15px;text-align:center;"+GLASS+"'><div style='color:#128C4A;font-weight:900;font-size:12px'>SHOP 2 STOCK</div><div style='font-size:22px;font-weight:900'>"+str(len(low))+" low</div></a></div>"
@@ -487,22 +482,26 @@ def followup():
   page+="<p class=low style='padding:13px;border-radius:16px'><b>"+name+"</b> • UGX "+fmt(val(r,'bal'))+" since "+str(val(r,'first_date'))+"</p>"
   if phone:
    msg="Hello "+name+", Heaven Classic reminder: your balance is UGX "+fmt(val(r,'bal'))+". Thank you."
-   page+="<a style='"+WA_BTN+"' href='https://wa.me/"+wa_number(phone)+"?text="+urllib.parse.quote(msg)+"'>WhatsApp Customer</a>"
+   page+="<a style='"+WA_BTN+"' href='https://wa.me/"+wa_number(phone)+"?text="+urllib.parse.quote(msg)+"'>WhatsApp Customer</a>"+save_contact_btn(name,phone)
  for r in q("SELECT * FROM credits ORDER BY date"):
-  paid=q("SELECT COALESCE(SUM(amount),0) AS s FROM credit_payments WHERE credit_id=%s",(val(r,'id'),))
-  bal=(val(r,'amount') or 0)-(val(paid[0],'s') or 0)
+  paid=q("SELECT COALESCE(SUM(amount),0) AS s FROM credit_payments WHERE credit_id=%s",(val(r,'id'),));bal=(val(r,'amount') or 0)-(val(paid[0],'s') or 0)
   if bal>0:
    name=str(val(r,'customer'));phone=customer_phone(name)
    page+="<p class=low style='padding:13px;border-radius:16px'><b>"+name+"</b> • Credit UGX "+fmt(bal)+" since "+str(val(r,'date'))+"</p>"
    if phone:
     msg="Hello "+name+", Heaven Classic reminder: your credit balance is UGX "+fmt(bal)+". Thank you."
-    page+="<a style='"+WA_BTN+"' href='https://wa.me/"+wa_number(phone)+"?text="+urllib.parse.quote(msg)+"'>WhatsApp Customer</a>"
+    page+="<a style='"+WA_BTN+"' href='https://wa.me/"+wa_number(phone)+"?text="+urllib.parse.quote(msg)+"'>WhatsApp Customer</a>"+save_contact_btn(name,phone)
  page+="<a href='"+("/admin" if session["shop"]=="ADMIN" else "/shop")+"' style='"+BLUE_BTN+"'>Back</a></div>"+OFF
  return page
 def glass_box():
  return ("background:linear-gradient(145deg,rgba(255,255,255,.30),rgba(255,255,255,.10));"
  "backdrop-filter:blur(20px) saturate(180%);border:1px solid rgba(255,255,255,.85);"
  "box-shadow:0 16px 35px rgba(0,0,0,.22),inset 0 1px 0 white;border-radius:24px;padding:15px;margin:13px 0")
+@app.route("/vcard")
+def vcard():
+ name=request.args.get("name","Customer");phone=request.args.get("phone","")
+ vc="BEGIN:VCARD\nVERSION:3.0\nFN:"+name+"\nORG:Heaven Classic Customer\nTEL;TYPE=CELL:"+phone+"\nEND:VCARD"
+ return Response(vc,mimetype="text/vcard",headers={"Content-Disposition":"attachment; filename="+name.replace(" ","_")+".vcf"})
 @app.route("/orders",methods=["GET","POST"])
 def orders():
  if "shop" not in session:
@@ -537,6 +536,7 @@ def orders():
   if phone:
    msg="♛ HEAVEN CLASSIC ♛\nHello "+name+", your order: "+str(val(r,'item'))+"\nTotal UGX "+fmt(val(r,'total'))+"\nPaid UGX "+fmt(val(r,'paid'))+"\nBalance UGX "+fmt(val(r,'balance'))+"\nThank you!"
    page+="<a style='"+WA_BTN+"' href='https://wa.me/"+wa_number(phone)+"?text="+urllib.parse.quote(msg)+"'>WhatsApp Customer / Receipt</a>"
+   page+=save_contact_btn(name,phone)
   if (val(r,'balance') or 0)>0:
    page+="<form method=post action=/pay-order/"+str(val(r,'id'))+"><input name=amount placeholder='Payment amount'><button>Record Payment</button></form>"
   page+="<a class=del href=/delete-order/"+str(val(r,'id'))+">Delete Order</a></div>"
@@ -544,7 +544,7 @@ def orders():
  page+="<form method=post><input name=customer list=custlist placeholder='Customer name' required><datalist id=custlist>"
  for c in custs:
   page+="<option value=\""+str(val(c,'name'))+"\">"
- page+="</datalist><input name=phone placeholder='Customer phone e.g. 0700000000'>"
+ page+="</datalist><input name=phone id=custPhone placeholder='Customer phone e.g. 0700000000'>"+pick_btn()
  page+="<div id=itemRows><div><input name=item placeholder='Item ordered' required>"
  page+="<div style='display:grid;grid-template-columns:1fr 2fr;gap:10px'><input name=qty type=number value=1 min=1>"
  page+="<input name=price placeholder='Price each' required></div></div></div>"
@@ -585,9 +585,11 @@ def credits():
   bal=max((val(r,'amount') or 0)-paid,0);name=str(val(r,'customer'));phone=customer_phone(name)
   page+="<div style='"+glass_box()+"'><p><b style='font-size:18px'>"+name+"</b> • "+str(val(r,'note') or "")+"</p>"
   page+="<p>Credit <b>"+fmt(val(r,'amount'))+"</b> • Paid "+fmt(paid)+" • <b style='color:#d32f2f'>Balance "+fmt(bal)+"</b></p><p><small>"+str(val(r,'date'))+" "+str(val(r,'time'))+"</small></p>"
-  if phone and bal>0:
-   msg="Hello "+name+", Heaven Classic reminder: your credit balance is UGX "+fmt(bal)+". Thank you."
-   page+="<a style='"+WA_BTN+"' href='https://wa.me/"+wa_number(phone)+"?text="+urllib.parse.quote(msg)+"'>WhatsApp Customer</a>"
+  if phone:
+   if bal>0:
+    msg="Hello "+name+", Heaven Classic reminder: your credit balance is UGX "+fmt(bal)+". Thank you."
+    page+="<a style='"+WA_BTN+"' href='https://wa.me/"+wa_number(phone)+"?text="+urllib.parse.quote(msg)+"'>WhatsApp Customer</a>"
+   page+=save_contact_btn(name,phone)
   if bal>0:
    page+="<form method=post action=/pay-credit/"+str(val(r,'id'))+"><input name=amount placeholder='Payment amount'><button>Record Payment</button></form>"
   page+="<a class=del href=/delete-credit/"+str(val(r,'id'))+">Delete Credit</a></div>"
@@ -595,8 +597,8 @@ def credits():
  page+="<form method=post><input name=customer list=custlist placeholder='Customer name' required><datalist id=custlist>"
  for c in custs:
   page+="<option value=\""+str(val(c,'name'))+"\">"
- page+="</datalist><input name=phone placeholder='Customer phone'><input name=amount placeholder='Credit amount' required>"
- page+="<input name=note placeholder='Note / item'><button>Save Credit</button></form>"
+ page+="</datalist><input name=phone id=custPhone placeholder='Customer phone'>"+pick_btn()
+ page+="<input name=amount placeholder='Credit amount' required><input name=note placeholder='Note / item'><button>Save Credit</button></form>"
  page+="<a href='"+("/admin" if me=="ADMIN" else "/shop")+"' style='"+BLUE_BTN+"'>Back</a></div>"+OFF
  return page
 @app.route("/pay-credit/<int:cid>",methods=["POST"])
@@ -620,24 +622,21 @@ def messages():
    q("INSERT INTO messages(sender,receiver,message,date,time) VALUES(%s,%s,%s,%s,%s)",(me,request.form.get("receiver","ADMIN"),msg,now.strftime("%Y-%m-%d"),now.strftime("%H:%M:%S")))
   return redirect("/messages")
  rows=q("SELECT * FROM messages WHERE sender=%s OR receiver=%s OR receiver='ALL' ORDER BY id DESC LIMIT 100",(me,me))
- page=header("Messages")+topbar(me)+nav_bar()+"<div class=card>"+SMALL_LOGO+"<h2>MESSAGES</h2>"
- page+="<div id=chatBox style='max-height:52vh;overflow-y:auto;padding:6px'>"
+ page=header("Messages")+topbar(me)+nav_bar()+"<div class=card>"+SMALL_LOGO+"<h2>MESSAGES</h2><div id=chatBox style='max-height:52vh;overflow-y:auto;padding:6px'>"
  for r in reversed(rows):
   mine=str(val(r,'sender'))==me
   bg="linear-gradient(145deg,rgba(255,243,160,.88),rgba(255,215,0,.78))" if mine else "linear-gradient(145deg,rgba(255,255,255,.55),rgba(180,240,255,.35))"
   rad="22px 22px 6px 22px" if mine else "22px 22px 22px 6px";align="right" if mine else "left"
   page+="<div style='text-align:"+align+";margin:11px 0'><div style='display:inline-block;max-width:86%;text-align:left;background:"+bg+";backdrop-filter:blur(18px);border:1px solid rgba(255,255,255,.9);box-shadow:0 12px 26px rgba(0,0,0,.22),inset 0 1px 0 white;padding:13px 15px;border-radius:"+rad+"'>"
   page+="<b style='color:#800020;font-size:12px;letter-spacing:1px'>"+str(val(r,'sender'))+" → "+str(val(r,'receiver'))+"</b>"
-  page+="<div style='font-size:16px;font-weight:700;margin:4px 0'>"+str(val(r,'message'))+"</div>"
-  page+="<small style='color:#444'>"+str(val(r,'date'))+" • "+str(val(r,'time'))+"</small></div></div>"
+  page+="<div style='font-size:16px;font-weight:700;margin:4px 0'>"+str(val(r,'message'))+"</div><small style='color:#444'>"+str(val(r,'date'))+" • "+str(val(r,'time'))+"</small></div></div>"
  page+="</div><form method=post style='margin-top:14px'><select name=receiver>"
  for who in ["ADMIN","Shop 1","Shop 2","ALL"]:
   if who!=me:
    page+="<option>"+who+"</option>"
  page+="</select><div style='display:grid;grid-template-columns:1fr 58px;gap:9px;align-items:start'>"
  page+="<textarea name=message id=msgText placeholder='Write message...' rows=2 style='border-radius:24px'></textarea>"
- page+="<button type=button onclick='startVoice()' style='border-radius:50%;height:58px;padding:0;font-size:24px'>🎤</button></div>"
- page+="<button>Send Message</button></form>"
+ page+="<button type=button onclick='startVoice()' style='border-radius:50%;height:58px;padding:0;font-size:24px'>🎤</button></div><button>Send Message</button></form>"
  page+="""
 <script>
 let cb=document.getElementById('chatBox');if(cb)cb.scrollTop=cb.scrollHeight;
