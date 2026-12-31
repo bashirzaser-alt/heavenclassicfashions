@@ -27,10 +27,8 @@ def get_conn():
  return psycopg2.connect(url)
 def q(sql,params=()):
  conn=get_conn();cur=conn.cursor(cursor_factory=RealDictCursor)
- cur.execute(sql,params)
- rows=cur.fetchall() if cur.description else []
- conn.commit();cur.close();conn.close()
- return rows
+ cur.execute(sql,params);rows=cur.fetchall() if cur.description else []
+ conn.commit();cur.close();conn.close();return rows
 def val(row,key):
  try:
   return row[key]
@@ -94,154 +92,87 @@ BIG_LOGO="""
 <div style='position:relative;width:118px;height:118px;margin:auto;animation:floaty 4s ease-in-out infinite'>
 <div style='position:absolute;inset:0;border-radius:50%;background:conic-gradient(from 210deg,#7a5600,#FFD700,#fff6b0,#B8860B,#00e5ff,#800020,#FFD700,#7a5600);box-shadow:0 0 45px rgba(255,215,0,.9),0 0 90px rgba(0,229,255,.45)'></div>
 <div style='position:absolute;inset:5px;border-radius:50%;background:radial-gradient(circle at 30% 22%,rgba(255,255,255,.95),rgba(255,243,160,.9) 30%,rgba(255,215,0,.92) 55%,rgba(184,134,11,.95));border:1px solid rgba(255,255,255,.95);display:flex;flex-direction:column;align-items:center;justify-content:center;color:#07113d'>
-<div style='font-size:22px;line-height:1'>♛</div>
-<div style='font-family:Orbitron;font-size:34px;font-weight:900;line-height:1'>HC</div>
-<div style='font-size:8px;letter-spacing:4px;font-weight:900;color:#800020'>HEAVEN</div>
-</div></div>
-<div class='brand'>HEAVEN CLASSIC</div>
-<div class='subbrand'>FASHIONS INTERNATIONAL</div>
-<div class='neonline'></div></div>"""
+<div style='font-size:22px;line-height:1'>♛</div><div style='font-family:Orbitron;font-size:34px;font-weight:900;line-height:1'>HC</div>
+<div style='font-size:8px;letter-spacing:4px;font-weight:900;color:#800020'>HEAVEN</div></div></div>
+<div class='brand'>HEAVEN CLASSIC</div><div class='subbrand'>FASHIONS INTERNATIONAL</div><div class='neonline'></div></div>"""
 SMALL_LOGO="""
 <div style='text-align:center;padding:4px'>
 <div style='position:relative;width:72px;height:72px;margin:auto'>
 <div style='position:absolute;inset:0;border-radius:50%;background:conic-gradient(from 210deg,#7a5600,#FFD700,#fff6b0,#B8860B,#00e5ff,#800020,#FFD700,#7a5600);box-shadow:0 0 32px rgba(255,215,0,.9)'></div>
 <div style='position:absolute;inset:4px;border-radius:50%;background:radial-gradient(circle at 30% 22%,#fff,#FFF3A0 32%,#FFD700 58%,#B8860B);display:flex;flex-direction:column;align-items:center;justify-content:center;color:#07113d'>
-<div style='font-size:14px;line-height:1'>♛</div>
-<div style='font-family:Orbitron;font-size:21px;font-weight:900;line-height:1'>HC</div>
-</div></div>
+<div style='font-size:14px;line-height:1'>♛</div><div style='font-family:Orbitron;font-size:21px;font-weight:900;line-height:1'>HC</div></div></div>
 <div class='brand' style='font-size:18px;margin-top:7px'>HEAVEN CLASSIC</div>
 <div class='subbrand' style='font-size:8px'>FASHIONS INTERNATIONAL</div></div>"""
 def big_btn(bg,color,shadow):
- return ("display:block;text-align:center;background:"+bg+";color:"+color+
- ";font-weight:900;font-size:17px;padding:17px;border-radius:20px;text-decoration:none;margin:13px 0;"
- "border:1px solid rgba(255,255,255,.85);backdrop-filter:blur(16px);cursor:pointer;"
- "box-shadow:0 14px 30px rgba(0,0,0,.32),0 0 22px "+shadow+",inset 0 1px 0 rgba(255,255,255,.9)")
+ return ("display:block;text-align:center;background:"+bg+";color:"+color+";font-weight:900;font-size:17px;padding:17px;border-radius:20px;text-decoration:none;margin:13px 0;border:1px solid rgba(255,255,255,.85);backdrop-filter:blur(16px);cursor:pointer;box-shadow:0 14px 30px rgba(0,0,0,.32),0 0 22px "+shadow+",inset 0 1px 0 rgba(255,255,255,.9)")
 GOLD_BTN=big_btn("linear-gradient(135deg,rgba(255,243,160,.92),rgba(255,215,0,.85),rgba(230,168,23,.85))","#07113d","rgba(255,215,0,.6)")
 BLUE_BTN=big_btn("linear-gradient(135deg,rgba(0,229,255,.78),rgba(22,36,124,.85),rgba(7,17,61,.88))","white","rgba(0,229,255,.55)")
-RED_BTN=big_btn("linear-gradient(135deg,rgba(255,107,107,.88),rgba(211,47,47,.85),rgba(122,0,0,.88))","white","rgba(255,60,60,.55)")
-MAROON_BTN=big_btn("linear-gradient(135deg,rgba(255,0,128,.72),rgba(128,0,32,.85),rgba(42,10,74,.88))","#FFD700","rgba(255,0,128,.5)")
 GREEN_BTN=big_btn("linear-gradient(135deg,rgba(185,242,200,.92),rgba(92,255,157,.85),rgba(26,188,156,.85))","#063d2a","rgba(92,255,157,.6)")
 WA_BTN=big_btn("linear-gradient(135deg,rgba(92,255,157,.92),rgba(37,211,102,.88),rgba(18,140,74,.88))","white","rgba(37,211,102,.6)")
-GLASS=("background:linear-gradient(145deg,rgba(255,255,255,.22),rgba(255,255,255,.06));"
-"backdrop-filter:blur(26px) saturate(190%);-webkit-backdrop-filter:blur(26px) saturate(190%);"
-"border:1px solid rgba(255,255,255,.82);box-shadow:0 22px 50px rgba(0,0,0,.35),inset 0 1px 0 rgba(255,255,255,.95);")
+GLASS=("background:linear-gradient(145deg,rgba(255,255,255,.22),rgba(255,255,255,.06));backdrop-filter:blur(26px) saturate(190%);-webkit-backdrop-filter:blur(26px) saturate(190%);border:1px solid rgba(255,255,255,.82);box-shadow:0 22px 50px rgba(0,0,0,.35),inset 0 1px 0 rgba(255,255,255,.95);")
 CLOCK="""
 <div class='clockbox'><div style='font-size:10px;letter-spacing:4px;color:#8be9ff;font-weight:900'>KAMPALA TIME</div>
 <div id='hcf-clock'>--:--:--</div><div id='hcf-date'></div></div>
 <script>
 function hcfClock(){let n=new Date();let p=x=>String(x).padStart(2,'0');
-let e=document.getElementById('hcf-clock');
-if(e)e.innerText=p(n.getHours())+':'+p(n.getMinutes())+':'+p(n.getSeconds());
-let d=document.getElementById('hcf-date');
-if(d)d.innerText=n.toLocaleDateString('en-GB',{weekday:'long',day:'numeric',month:'long',year:'numeric'})}
+let e=document.getElementById('hcf-clock');if(e)e.innerText=p(n.getHours())+':'+p(n.getMinutes())+':'+p(n.getSeconds());
+let d=document.getElementById('hcf-date');if(d)d.innerText=n.toLocaleDateString('en-GB',{weekday:'long',day:'numeric',month:'long',year:'numeric'})}
 hcfClock();setInterval(hcfClock,1000);
 </script>"""
 PHOTO_JS="""
 <script>
-function photoToText(input,hiddenId){let f=input.files[0];if(!f)return;
-let img=new Image();let r=new FileReader();
-r.onload=function(){img.onload=function(){
-let c=document.createElement('canvas');let s=Math.min(1,700/img.width);
-c.width=img.width*s;c.height=img.height*s;
-c.getContext('2d').drawImage(img,0,0,c.width,c.height);
-document.getElementById(hiddenId).value=c.toDataURL('image/jpeg',0.72)};
-img.src=r.result};r.readAsDataURL(f)}
+function photoToText(input,hiddenId){let f=input.files[0];if(!f)return;let img=new Image();let r=new FileReader();
+r.onload=function(){img.onload=function(){let c=document.createElement('canvas');let s=Math.min(1,700/img.width);
+c.width=img.width*s;c.height=img.height*s;c.getContext('2d').drawImage(img,0,0,c.width,c.height);
+document.getElementById(hiddenId).value=c.toDataURL('image/jpeg',0.72)};img.src=r.result};r.readAsDataURL(f)}
 </script>"""
 def photo_btn(file_id,hidden_id):
- return ("<label for="+file_id+" style='"+GOLD_BTN+"'>📸 Add Photo</label>"
- "<input id="+file_id+" type=file accept='image/*' style='display:none' "
- "onchange=\"photoToText(this,'"+hidden_id+"');this.previousElementSibling.innerText='✅ Photo Added'\">"
- "<input type=hidden name=photo id="+hidden_id+">")
+ return ("<label for="+file_id+" style='"+GOLD_BTN+"'>📸 Add Photo</label><input id="+file_id+" type=file accept='image/*' style='display:none' onchange=\"photoToText(this,'"+hidden_id+"');this.previousElementSibling.innerText='✅ Photo Added'\"><input type=hidden name=photo id="+hidden_id+">")
 CONTACT_JS="""
 <script>
 async function pickContact(){
- if(!navigator.contacts||!navigator.contacts.select){
-  alert('Open this app in Chrome on Android to pick from contacts');return}
- try{
-  let c=await navigator.contacts.select(['name','tel'],{multiple:false});
-  if(c.length){
-   document.querySelector('[name=customer]').value=(c[0].name&&c[0].name[0])||'';
-   document.getElementById('custPhone').value=(c[0].tel&&c[0].tel[0])||'';
-  }
- }catch(e){}
-}
+ if(!navigator.contacts||!navigator.contacts.select){alert('Open this app in Chrome on Android to pick from contacts');return}
+ try{let c=await navigator.contacts.select(['name','tel'],{multiple:false});
+ if(c.length){document.querySelector('[name=customer]').value=(c[0].name&&c[0].name[0])||'';
+ document.getElementById('custPhone').value=(c[0].tel&&c[0].tel[0])||''}}catch(e){}}
 </script>"""
 def pick_btn():
- return ("<button type=button onclick='pickContact()' "
- "style='color:#063d2a;background:linear-gradient(135deg,rgba(185,242,200,.94),rgba(92,255,157,.88))'>"
- "📇 Pick from Phone Contacts</button>"+CONTACT_JS)
-def save_contact_btn(name,phone):
- if not phone:
-  return ""
- return "<a style='"+GREEN_BTN+"' href='/vcard?name="+u(name)+"&phone="+u(phone)+"'>💾 Save to Phone Contacts</a>"
+ return "<button type=button onclick='pickContact()' style='color:#063d2a;background:linear-gradient(135deg,rgba(185,242,200,.94),rgba(92,255,157,.88))'>📇 Pick from Phone Contacts</button>"+CONTACT_JS
 def nav_bar():
- links=[("/admin","⌂"),("/records?shop=Shop%201","S1"),("/records?shop=Shop%202","S2"),("/messages","💬")]
  h="<div class='dock'>"
- for url,txt in links:
+ for url,txt in [("/admin","⌂"),("/records?shop=Shop%201","S1"),("/records?shop=Shop%202","S2"),("/messages","💬")]:
   h+="<a href='"+url+"'>"+txt+"</a>"
  return h+"</div>"
 def header(title):
- h="<!DOCTYPE html><html><head><meta charset='utf-8'>"
- h+="<meta name='viewport' content='width=device-width,initial-scale=1'>"
- h+="<title>"+title+" - Heaven Classic</title>"
- h+="<link rel='manifest' href='/manifest.json'><link rel='icon' href='/icon.svg'>"
- h+="<meta name='theme-color' content='#050816'>"
+ h="<!DOCTYPE html><html><head><meta charset='utf-8'><meta name='viewport' content='width=device-width,initial-scale=1'>"
+ h+="<title>"+title+" - Heaven Classic</title><link rel='manifest' href='/manifest.json'><link rel='icon' href='/icon.svg'><meta name='theme-color' content='#050816'>"
  h+="<link href='https://fonts.googleapis.com/css2?family=Orbitron:wght@600;800;900&family=Inter:wght@500;700;800;900&display=swap' rel='stylesheet'>"
  h+="<style>*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}"
  h+="body{font-family:Inter,Arial,sans-serif;margin:0;padding:36px 14px 14px;color:#07113d;min-height:100vh;overflow-x:hidden;"
- h+="background:linear-gradient(160deg,rgba(3,5,25,.45),rgba(7,17,61,.30) 35%,rgba(128,0,32,.28) 68%,rgba(20,0,50,.45)),"
- h+="url('https://images.unsplash.com/photo-1441986300917-64674bd600d8?w=1600&q=80&auto=format&fit=crop');"
- h+="background-size:cover;background-position:center;background-attachment:fixed}"
- h+="body:before{content:'';position:fixed;inset:-40%;pointer-events:none;z-index:0;"
- h+="background:radial-gradient(circle at 20% 20%,rgba(255,215,0,.5),transparent 28%),"
- h+="radial-gradient(circle at 82% 18%,rgba(0,229,255,.45),transparent 30%),"
- h+="radial-gradient(circle at 18% 85%,rgba(92,255,157,.38),transparent 32%),"
- h+="radial-gradient(circle at 85% 88%,rgba(255,0,128,.4),transparent 32%);"
- h+="animation:drift 14s ease-in-out infinite alternate}"
- h+="body:after{content:'♛ HC';position:fixed;left:50%;top:46%;transform:translate(-50%,-50%);"
- h+="font-family:Orbitron;font-size:44vw;font-weight:900;letter-spacing:-2vw;color:rgba(255,215,0,.20);"
- h+="text-shadow:0 0 80px rgba(255,215,0,.75),0 0 140px rgba(0,229,255,.55);filter:blur(3px);"
- h+="pointer-events:none;z-index:0;white-space:nowrap}"
- h+="@keyframes drift{from{transform:translate(-2%,-1%) scale(1)}to{transform:translate(2%,2%) scale(1.08)}}"
- h+="@keyframes floaty{0%,100%{transform:translateY(0)}50%{transform:translateY(-6px)}}"
- h+="@keyframes shine{from{background-position:0% 50%}to{background-position:200% 50%}}"
+ h+="background:linear-gradient(160deg,rgba(3,5,25,.45),rgba(7,17,61,.30) 35%,rgba(128,0,32,.28) 68%,rgba(20,0,50,.45)),url('https://images.unsplash.com/photo-1441986300917-64674bd600d8?w=1600&q=80&auto=format&fit=crop');background-size:cover;background-position:center;background-attachment:fixed}"
+ h+="body:before{content:'';position:fixed;inset:-40%;pointer-events:none;z-index:0;background:radial-gradient(circle at 20% 20%,rgba(255,215,0,.5),transparent 28%),radial-gradient(circle at 82% 18%,rgba(0,229,255,.45),transparent 30%),radial-gradient(circle at 18% 85%,rgba(92,255,157,.38),transparent 32%),radial-gradient(circle at 85% 88%,rgba(255,0,128,.4),transparent 32%);animation:drift 14s ease-in-out infinite alternate}"
+ h+="body:after{content:'♛ HC';position:fixed;left:50%;top:46%;transform:translate(-50%,-50%);font-family:Orbitron;font-size:44vw;font-weight:900;letter-spacing:-2vw;color:rgba(255,215,0,.20);text-shadow:0 0 80px rgba(255,215,0,.75),0 0 140px rgba(0,229,255,.55);filter:blur(3px);pointer-events:none;z-index:0;white-space:nowrap}"
+ h+="@keyframes drift{from{transform:translate(-2%,-1%) scale(1)}to{transform:translate(2%,2%) scale(1.08)}}@keyframes floaty{0%,100%{transform:translateY(0)}50%{transform:translateY(-6px)}}@keyframes shine{from{background-position:0% 50%}to{background-position:200% 50%}}"
  h+=".card{position:relative;z-index:1;max-width:760px;margin:auto;padding:20px;border-radius:32px;"+GLASS+"}"
  h+=".brand{font-family:Orbitron;font-size:25px;font-weight:900;letter-spacing:2px;margin-top:12px;color:#07113d;text-shadow:0 2px 0 rgba(255,255,255,.7),0 0 24px rgba(255,215,0,.8)}"
  h+=".subbrand{letter-spacing:5px;color:#800020;font-weight:900;font-size:12px;margin-top:3px}"
  h+=".neonline{width:170px;height:4px;margin:12px auto;border-radius:99px;background:linear-gradient(90deg,transparent,#00e5ff,#FFD700,#ff0080,#5CFF9D,transparent);background-size:200% 100%;animation:shine 3s linear infinite;box-shadow:0 0 18px #FFD700}"
- h+=".clockbox{text-align:center;margin:14px 0;color:#FFD700;border-radius:22px;padding:13px;"
- h+="background:linear-gradient(135deg,rgba(5,8,35,.62),rgba(128,0,32,.48),rgba(42,10,74,.58));"
- h+="backdrop-filter:blur(20px);border:1px solid rgba(0,229,255,.75);box-shadow:0 0 30px rgba(0,229,255,.32),inset 0 1px 0 rgba(255,255,255,.5)}"
- h+="#hcf-clock{font-family:Orbitron;font-size:36px;font-weight:900;letter-spacing:3px;text-shadow:0 0 20px rgba(255,215,0,.9)}"
- h+="#hcf-date{color:#b9f2c8;font-size:13px;font-weight:800}"
+ h+=".clockbox{text-align:center;margin:14px 0;color:#FFD700;border-radius:22px;padding:13px;background:linear-gradient(135deg,rgba(5,8,35,.62),rgba(128,0,32,.48),rgba(42,10,74,.58));backdrop-filter:blur(20px);border:1px solid rgba(0,229,255,.75);box-shadow:0 0 30px rgba(0,229,255,.32),inset 0 1px 0 rgba(255,255,255,.5)}"
+ h+="#hcf-clock{font-family:Orbitron;font-size:36px;font-weight:900;letter-spacing:3px;text-shadow:0 0 20px rgba(255,215,0,.9)}#hcf-date{color:#b9f2c8;font-size:13px;font-weight:800}"
  h+="h2{font-family:Orbitron;color:#07113d;letter-spacing:1px}h3{color:#800020}h2,h3{text-align:center}"
- h+="input,select,textarea{width:100%;padding:15px;margin:7px 0;border:1px solid rgba(255,255,255,.9);"
- h+="border-radius:17px;font-size:16px;font-weight:700;color:#07113d;background:rgba(255,255,255,.30);"
- h+="backdrop-filter:blur(16px);outline:none;box-shadow:inset 0 1px 0 #fff,0 8px 20px rgba(0,0,0,.12);transition:.25s}"
+ h+="input,select,textarea{width:100%;padding:15px;margin:7px 0;border:1px solid rgba(255,255,255,.9);border-radius:17px;font-size:16px;font-weight:700;color:#07113d;background:rgba(255,255,255,.30);backdrop-filter:blur(16px);outline:none;box-shadow:inset 0 1px 0 #fff,0 8px 20px rgba(0,0,0,.12);transition:.25s}"
  h+="input:focus,select:focus,textarea:focus{border-color:#00e5ff;background:rgba(255,255,255,.62);box-shadow:0 0 0 3px rgba(0,229,255,.35),0 0 28px rgba(0,229,255,.55)}"
- h+="button{width:100%;padding:16px;margin:9px 0;border:1px solid rgba(255,255,255,.85);border-radius:19px;font-weight:900;"
- h+="font-size:17px;cursor:pointer;color:#07113d;background:linear-gradient(135deg,rgba(255,243,160,.94),rgba(255,215,0,.88),rgba(230,168,23,.88));"
- h+="box-shadow:0 12px 28px rgba(0,0,0,.28),0 0 24px rgba(255,215,0,.55),inset 0 1px 0 #fff;transition:.2s}"
- h+="form:nth-of-type(2n) button{color:white;background:linear-gradient(135deg,rgba(0,229,255,.82),rgba(22,36,124,.88))}"
- h+="form:nth-of-type(3n) button{color:#FFD700;background:linear-gradient(135deg,rgba(255,0,128,.76),rgba(128,0,32,.88))}"
- h+="form:nth-of-type(4n) button{color:#063d2a;background:linear-gradient(135deg,rgba(185,242,200,.94),rgba(92,255,157,.88))}"
- h+="button:active,a:active{transform:scale(.97)}"
- h+="table{width:100%;border-collapse:collapse}th,td{padding:11px;border-bottom:1px solid rgba(255,255,255,.55);text-align:left}"
- h+="th{background:linear-gradient(135deg,rgba(7,17,61,.82),rgba(128,0,32,.78));color:#FFD700;font-family:Orbitron;font-size:12px;letter-spacing:1px}"
- h+="tr:nth-child(even) td{background:rgba(255,255,255,.20)}"
+ h+="button{width:100%;padding:16px;margin:9px 0;border:1px solid rgba(255,255,255,.85);border-radius:19px;font-weight:900;font-size:17px;cursor:pointer;color:#07113d;background:linear-gradient(135deg,rgba(255,243,160,.94),rgba(255,215,0,.88),rgba(230,168,23,.88));box-shadow:0 12px 28px rgba(0,0,0,.28),0 0 24px rgba(255,215,0,.55),inset 0 1px 0 #fff;transition:.2s}"
+ h+="form:nth-of-type(2n) button{color:white;background:linear-gradient(135deg,rgba(0,229,255,.82),rgba(22,36,124,.88))}form:nth-of-type(3n) button{color:#FFD700;background:linear-gradient(135deg,rgba(255,0,128,.76),rgba(128,0,32,.88))}form:nth-of-type(4n) button{color:#063d2a;background:linear-gradient(135deg,rgba(185,242,200,.94),rgba(92,255,157,.88))}"
+ h+="button:active,a:active{transform:scale(.97)}table{width:100%;border-collapse:collapse}th,td{padding:11px;border-bottom:1px solid rgba(255,255,255,.55);text-align:left}"
+ h+="th{background:linear-gradient(135deg,rgba(7,17,61,.82),rgba(128,0,32,.78));color:#FFD700;font-family:Orbitron;font-size:12px;letter-spacing:1px}tr:nth-child(even) td{background:rgba(255,255,255,.20)}"
  h+=".wrap{overflow-x:auto;border-radius:20px;background:rgba(255,255,255,.14);backdrop-filter:blur(18px);border:1px solid rgba(255,255,255,.75)}"
- h+=".del{color:#d32f2f;font-weight:900;text-decoration:none}.edit{color:#128C4A;font-weight:900;text-decoration:none}"
- h+="a{color:#16247c;font-weight:800}"
- h+=".topbar{position:relative;z-index:2;max-width:760px;margin:0 auto 10px;color:white;padding:13px 16px;border-radius:20px;"
- h+="display:flex;justify-content:space-between;font-family:Orbitron;font-size:11px;letter-spacing:1px;"
- h+="border:1px solid rgba(0,229,255,.7);background:linear-gradient(90deg,rgba(5,8,35,.62),rgba(128,0,32,.52));backdrop-filter:blur(20px);box-shadow:0 0 26px rgba(0,229,255,.28)}"
- h+=".topbar b{color:#FFD700}"
+ h+=".del{color:#d32f2f;font-weight:900;text-decoration:none}.edit{color:#128C4A;font-weight:900;text-decoration:none}a{color:#16247c;font-weight:800}"
+ h+=".topbar{position:relative;z-index:2;max-width:760px;margin:0 auto 10px;color:white;padding:13px 16px;border-radius:20px;display:flex;justify-content:space-between;font-family:Orbitron;font-size:11px;letter-spacing:1px;border:1px solid rgba(0,229,255,.7);background:linear-gradient(90deg,rgba(5,8,35,.62),rgba(128,0,32,.52));backdrop-filter:blur(20px);box-shadow:0 0 26px rgba(0,229,255,.28)}.topbar b{color:#FFD700}"
  h+=".dock{position:relative;z-index:2;display:flex;gap:8px;max-width:760px;margin:12px auto;padding:8px;border-radius:99px;"+GLASS+"}"
- h+=".dock a{flex:1;text-align:center;padding:13px 0;font-family:Orbitron;font-weight:900;font-size:16px;color:#07113d;text-decoration:none;border-radius:99px;"
- h+="background:linear-gradient(145deg,rgba(255,255,255,.55),rgba(255,215,0,.45));border:1px solid rgba(255,255,255,.9);box-shadow:0 8px 20px rgba(0,0,0,.18)}"
+ h+=".dock a{flex:1;text-align:center;padding:13px 0;font-family:Orbitron;font-weight:900;font-size:16px;color:#07113d;text-decoration:none;border-radius:99px;background:linear-gradient(145deg,rgba(255,255,255,.55),rgba(255,215,0,.45));border:1px solid rgba(255,255,255,.9);box-shadow:0 8px 20px rgba(0,0,0,.18)}"
  h+=".low{background:rgba(255,225,225,.78)!important;color:#d32f2f;font-weight:900}"
- h+=".tile{display:block;text-decoration:none;text-align:center;font-weight:900;padding:18px 8px;border-radius:24px;"
- h+="border:1px solid rgba(255,255,255,.85);backdrop-filter:blur(16px);box-shadow:0 15px 30px rgba(0,0,0,.28),inset 0 1px 0 rgba(255,255,255,.9)}"
+ h+=".tile{display:block;text-decoration:none;text-align:center;font-weight:900;padding:18px 8px;border-radius:24px;border:1px solid rgba(255,255,255,.85);backdrop-filter:blur(16px);box-shadow:0 15px 30px rgba(0,0,0,.28),inset 0 1px 0 rgba(255,255,255,.9)}"
  h+="</style></head><body>"
  return h
 def topbar(me):
@@ -249,9 +180,7 @@ def topbar(me):
 NET="""
 <div id='net' style='position:relative;z-index:2;text-align:center;font-weight:900;margin:8px;text-shadow:0 2px 10px #000'></div>
 <script>
-function net(){let e=document.getElementById('net');
-e.innerText=navigator.onLine?'● Online':'● Offline - saving on phone';
-e.style.color=navigator.onLine?'#5CFF9D':'#FF6B6B'}
+function net(){let e=document.getElementById('net');e.innerText=navigator.onLine?'● Online':'● Offline - saving on phone';e.style.color=navigator.onLine?'#5CFF9D':'#FF6B6B'}
 window.addEventListener('online',net);window.addEventListener('offline',net);net();
 </script>"""
 OFF="""
@@ -269,11 +198,9 @@ def index():
  if request.method=="POST":
   pin=request.form.get("pin","").strip();pins=all_pins()
   if pin in pins:
-   session["shop"]=pins[pin]
-   return redirect("/admin" if pins[pin]=="ADMIN" else "/shop")
+   session["shop"]=pins[pin];return redirect("/admin" if pins[pin]=="ADMIN" else "/shop")
  page=header("Login")+topbar("LOGIN")+"<div class=card>"+BIG_LOGO+CLOCK+NET
- page+="<form method=post><input name=pin type=password inputmode=numeric placeholder='Enter PIN' required style='text-align:center;font-size:24px;letter-spacing:8px'>"
- page+="<button>Enter</button></form></div>"+INSTALL_JS+OFF
+ page+="<form method=post><input name=pin type=password inputmode=numeric placeholder='Enter PIN' required style='text-align:center;font-size:24px;letter-spacing:8px'><button>Enter</button></form></div>"+INSTALL_JS+OFF
  return page
 @app.route("/logout")
 def logout():
@@ -294,8 +221,7 @@ def shop():
  if request.method=="POST":
   item=request.form.get("item","").strip();qty=clean_num(request.form.get("qty"),1);price=clean_num(request.form.get("price"))
   if item and price>0:
-   q("INSERT INTO sales(shop,item,qty,price,date,time,client_id) VALUES(%s,%s,%s,%s,%s,%s,%s)",(shop_name,item,qty,price,today,now.strftime("%H:%M:%S"),str(time.time())))
-   reduce_stock(shop_name,item,qty)
+   q("INSERT INTO sales(shop,item,qty,price,date,time,client_id) VALUES(%s,%s,%s,%s,%s,%s,%s)",(shop_name,item,qty,price,today,now.strftime("%H:%M:%S"),str(time.time())));reduce_stock(shop_name,item,qty)
   return redirect("/shop")
  rows=q("SELECT * FROM sales WHERE shop=%s AND date=%s ORDER BY id DESC",(shop_name,today))
  total=sum((val(r,'qty') or 0)*(val(r,'price') or 0) for r in rows)
@@ -303,10 +229,8 @@ def shop():
  page=header(shop_name)+topbar(shop_name)+nav_bar()+"<div class=card>"+SMALL_LOGO+CLOCK+NET+"<h2>"+shop_name.upper()+"</h2>"
  page+="<div style='text-align:center;border-radius:24px;padding:16px;color:white;background:linear-gradient(135deg,rgba(5,8,35,.58),rgba(128,0,32,.45));border:1px solid rgba(255,215,0,.9);backdrop-filter:blur(18px)'>"
  page+="<div style='font-size:11px;letter-spacing:3px;color:#8be9ff;font-weight:900'>TODAY SALES</div><div style='font-family:Orbitron;font-size:32px;font-weight:900;color:#FFD700'>UGX "+fmt(total)+"</div>"
- page+="<div style='font-weight:800'>Target "+fmt(target)+" • "+str(pct)+"%</div><div style='height:12px;background:rgba(255,255,255,.25);border-radius:99px;margin-top:10px;overflow:hidden'>"
- page+="<div style='height:12px;width:"+str(pct)+"%;background:linear-gradient(90deg,#00e5ff,#FFD700,#5CFF9D);box-shadow:0 0 18px #FFD700'></div></div></div>"
- page+="<h3>New Sale</h3><form method=post><input name=item placeholder='Item name' required>"
- page+="<div style='display:grid;grid-template-columns:1fr 2fr;gap:10px'><input name=qty type=number value=1 min=1><input name=price placeholder='Price UGX' required></div><button>Save Sale</button></form>"
+ page+="<div style='font-weight:800'>Target "+fmt(target)+" • "+str(pct)+"%</div><div style='height:12px;background:rgba(255,255,255,.25);border-radius:99px;margin-top:10px;overflow:hidden'><div style='height:12px;width:"+str(pct)+"%;background:linear-gradient(90deg,#00e5ff,#FFD700,#5CFF9D)'></div></div></div>"
+ page+="<h3>New Sale</h3><form method=post><input name=item placeholder='Item name' required><div style='display:grid;grid-template-columns:1fr 2fr;gap:10px'><input name=qty type=number value=1 min=1><input name=price placeholder='Price UGX' required></div><button>Save Sale</button></form>"
  items=[("/orders","🛍️","Orders","rgba(255,232,115,.9),rgba(255,215,0,.82)","#07113d"),("/credits","📒","Credit","rgba(255,0,128,.72),rgba(128,0,32,.85)","#FFD700"),("/expenses","💸","Expenses","rgba(255,107,107,.85),rgba(211,47,47,.85)","white"),("/followup","🔴","Follow Up","rgba(255,107,107,.8),rgba(122,0,0,.88)","white"),("/messages","💬","Messages","rgba(92,255,157,.88),rgba(26,188,156,.85)","#063d2a")]
  if shop_name=="Shop 2":
   items.insert(2,("/stock","📦","Shop 2 Stock","rgba(0,229,255,.78),rgba(22,36,124,.88)","white"))
@@ -322,8 +246,7 @@ def sync():
  now=kampala_now()
  for s in request.get_json(force=True) or []:
   try:
-   q("INSERT INTO sales(shop,item,qty,price,date,time,client_id) VALUES(%s,%s,%s,%s,%s,%s,%s) ON CONFLICT(client_id) DO NOTHING",(session["shop"],s.get("item",""),clean_num(s.get("qty"),1),clean_num(s.get("price")),s.get("date",now.strftime("%Y-%m-%d")),s.get("time",now.strftime("%H:%M:%S")),s.get("client_id",str(time.time()))))
-   reduce_stock(session["shop"],s.get("item",""),clean_num(s.get("qty"),1))
+   q("INSERT INTO sales(shop,item,qty,price,date,time,client_id) VALUES(%s,%s,%s,%s,%s,%s,%s) ON CONFLICT(client_id) DO NOTHING",(session["shop"],s.get("item",""),clean_num(s.get("qty"),1),clean_num(s.get("price")),s.get("date",now.strftime("%Y-%m-%d")),s.get("time",now.strftime("%H:%M:%S")),s.get("client_id",str(time.time()))));reduce_stock(session["shop"],s.get("item",""),clean_num(s.get("qty"),1))
   except:
    pass
  return jsonify(ok=True)
@@ -332,8 +255,7 @@ def edit_sale(sid):
  if "shop" not in session:
   return redirect("/")
  if request.method=="POST":
-  q("UPDATE sales SET item=%s,qty=%s,price=%s WHERE id=%s",(request.form.get("item",""),clean_num(request.form.get("qty"),1),clean_num(request.form.get("price")),sid))
-  return redirect("/admin" if session["shop"]=="ADMIN" else "/shop")
+  q("UPDATE sales SET item=%s,qty=%s,price=%s WHERE id=%s",(request.form.get("item",""),clean_num(request.form.get("qty"),1),clean_num(request.form.get("price")),sid));return redirect("/admin" if session["shop"]=="ADMIN" else "/shop")
  r=q("SELECT * FROM sales WHERE id=%s",(sid,))
  if not r:
   return redirect("/shop")
@@ -356,7 +278,7 @@ def receipt(sid):
  text="♛ HEAVEN CLASSIC FASHIONS ♛\n"+str(val(r,'shop'))+"\nItem: "+str(val(r,'item'))+"\nQty: "+str(val(r,'qty'))+"\nPrice: UGX "+fmt(val(r,'price'))+"\nTOTAL: UGX "+fmt(total)+"\n"+str(val(r,'date'))+" "+str(val(r,'time'))+"\nThank you!"
  page=header("Receipt")+topbar(session["shop"])+"<div class=card>"+BIG_LOGO
  page+="<pre style='text-align:center;font-size:18px;font-weight:800;white-space:pre-wrap;background:rgba(255,255,255,.28);backdrop-filter:blur(16px);padding:18px;border-radius:22px;border:1px solid white'>"+text+"</pre>"
- page+="<a style='"+WA_BTN+"' href='https://wa.me/?text="+urllib.parse.quote(text)+"'>Send Receipt WhatsApp</a><a href=/shop style='"+BLUE_BTN+"'>Back</a></div>"+OFF
+ page+="<a style='"+WA_BTN+"' href='https://wa.me/?text="+urllib.parse.quote(text)+"'>📲 Send Receipt to WhatsApp</a><a href=/shop style='"+BLUE_BTN+"'>Back</a></div>"+OFF
  return page
 @app.route("/stock",methods=["GET","POST"])
 def stock():
@@ -371,8 +293,7 @@ def stock():
    q("INSERT INTO stock(item,shop,qty,buy_price,sell_price,photo) VALUES(%s,'Shop 2',%s,%s,%s,%s) ON CONFLICT(item,shop) DO UPDATE SET qty=%s,buy_price=%s,sell_price=%s,photo=CASE WHEN %s<>'' THEN %s ELSE stock.photo END",(item,clean_num(request.form.get("qty")),clean_num(request.form.get("buy_price")),clean_num(request.form.get("sell_price")),request.form.get("photo",""),clean_num(request.form.get("qty")),clean_num(request.form.get("buy_price")),clean_num(request.form.get("sell_price")),request.form.get("photo",""),request.form.get("photo","")))
   return redirect("/stock")
  rows=q("SELECT * FROM stock WHERE shop='Shop 2' ORDER BY item")
- page=header("Stock")+topbar(me)+"<div class=card>"+SMALL_LOGO+"<h2>SHOP 2 STOCK</h2>"+PHOTO_JS
- page+="<div class=wrap><table><tr><th>Photo</th><th>Item</th><th>Left</th><th>Sell</th>"
+ page=header("Stock")+topbar(me)+"<div class=card>"+SMALL_LOGO+"<h2>SHOP 2 STOCK</h2>"+PHOTO_JS+"<div class=wrap><table><tr><th>Photo</th><th>Item</th><th>Left</th><th>Sell</th>"
  if me=="ADMIN":
   page+="<th>Buy</th><th>Profit</th>"
  page+="<th></th></tr>"
@@ -482,7 +403,7 @@ def followup():
   page+="<p class=low style='padding:13px;border-radius:16px'><b>"+name+"</b> • UGX "+fmt(val(r,'bal'))+" since "+str(val(r,'first_date'))+"</p>"
   if phone:
    msg="Hello "+name+", Heaven Classic reminder: your balance is UGX "+fmt(val(r,'bal'))+". Thank you."
-   page+="<a style='"+WA_BTN+"' href='https://wa.me/"+wa_number(phone)+"?text="+urllib.parse.quote(msg)+"'>WhatsApp Customer</a>"+save_contact_btn(name,phone)
+   page+="<a style='"+WA_BTN+"' href='https://wa.me/"+wa_number(phone)+"?text="+urllib.parse.quote(msg)+"'>📲 Send Reminder to WhatsApp</a>"
  for r in q("SELECT * FROM credits ORDER BY date"):
   paid=q("SELECT COALESCE(SUM(amount),0) AS s FROM credit_payments WHERE credit_id=%s",(val(r,'id'),));bal=(val(r,'amount') or 0)-(val(paid[0],'s') or 0)
   if bal>0:
@@ -490,18 +411,11 @@ def followup():
    page+="<p class=low style='padding:13px;border-radius:16px'><b>"+name+"</b> • Credit UGX "+fmt(bal)+" since "+str(val(r,'date'))+"</p>"
    if phone:
     msg="Hello "+name+", Heaven Classic reminder: your credit balance is UGX "+fmt(bal)+". Thank you."
-    page+="<a style='"+WA_BTN+"' href='https://wa.me/"+wa_number(phone)+"?text="+urllib.parse.quote(msg)+"'>WhatsApp Customer</a>"+save_contact_btn(name,phone)
+    page+="<a style='"+WA_BTN+"' href='https://wa.me/"+wa_number(phone)+"?text="+urllib.parse.quote(msg)+"'>📲 Send Reminder to WhatsApp</a>"
  page+="<a href='"+("/admin" if session["shop"]=="ADMIN" else "/shop")+"' style='"+BLUE_BTN+"'>Back</a></div>"+OFF
  return page
 def glass_box():
- return ("background:linear-gradient(145deg,rgba(255,255,255,.30),rgba(255,255,255,.10));"
- "backdrop-filter:blur(20px) saturate(180%);border:1px solid rgba(255,255,255,.85);"
- "box-shadow:0 16px 35px rgba(0,0,0,.22),inset 0 1px 0 white;border-radius:24px;padding:15px;margin:13px 0")
-@app.route("/vcard")
-def vcard():
- name=request.args.get("name","Customer");phone=request.args.get("phone","")
- vc="BEGIN:VCARD\nVERSION:3.0\nFN:"+name+"\nORG:Heaven Classic Customer\nTEL;TYPE=CELL:"+phone+"\nEND:VCARD"
- return Response(vc,mimetype="text/vcard",headers={"Content-Disposition":"attachment; filename="+name.replace(" ","_")+".vcf"})
+ return ("background:linear-gradient(145deg,rgba(255,255,255,.30),rgba(255,255,255,.10));backdrop-filter:blur(20px) saturate(180%);border:1px solid rgba(255,255,255,.85);box-shadow:0 16px 35px rgba(0,0,0,.22),inset 0 1px 0 white;border-radius:24px;padding:15px;margin:13px 0")
 @app.route("/orders",methods=["GET","POST"])
 def orders():
  if "shop" not in session:
@@ -525,48 +439,70 @@ def orders():
   return redirect("/orders")
  custs=q("SELECT * FROM customers ORDER BY name")
  page=header("Orders")+topbar(me)+"<div class=card>"+SMALL_LOGO+"<h2>ORDERS</h2>"+PHOTO_JS
- for r in q("SELECT * FROM orders ORDER BY id DESC LIMIT 100"):
-  name=str(val(r,'customer'));phone=customer_phone(name)
+ rows=q("SELECT * FROM orders ORDER BY id DESC LIMIT 300")
+ groups={};order=[]
+ for r in rows:
+  gid=str(val(r,'group_id') or ("single"+str(val(r,'id'))))
+  if gid not in groups:
+   groups[gid]=[];order.append(gid)
+  groups[gid].append(r)
+ for gid in order:
+  items=list(reversed(groups[gid]));first=items[0]
+  name=str(val(first,'customer'));phone=customer_phone(name)
+  total=sum(val(r,'total') or 0 for r in items);paid=sum(val(r,'paid') or 0 for r in items);balance=max(total-paid,0)
   page+="<div style='"+glass_box()+"'>"
-  if val(r,'photo'):
-   page+="<img src='"+str(val(r,'photo'))+"' style='width:100%;max-height:230px;object-fit:cover;border-radius:18px;border:2px solid white'>"
-  page+="<p><b style='font-size:18px'>"+name+"</b> • "+str(val(r,'item'))+" x"+str(val(r,'qty'))+"</p>"
-  page+="<p>Total <b>"+fmt(val(r,'total'))+"</b> • Paid "+fmt(val(r,'paid'))+" • <b style='color:#d32f2f'>Balance "+fmt(val(r,'balance'))+"</b></p>"
-  page+="<p><small>"+str(val(r,'shop'))+" • "+str(val(r,'date'))+" "+str(val(r,'time'))+" • "+str(val(r,'status'))+"</small></p>"
-  if phone:
-   msg="♛ HEAVEN CLASSIC ♛\nHello "+name+", your order: "+str(val(r,'item'))+"\nTotal UGX "+fmt(val(r,'total'))+"\nPaid UGX "+fmt(val(r,'paid'))+"\nBalance UGX "+fmt(val(r,'balance'))+"\nThank you!"
-   page+="<a style='"+WA_BTN+"' href='https://wa.me/"+wa_number(phone)+"?text="+urllib.parse.quote(msg)+"'>WhatsApp Customer / Receipt</a>"
-   page+=save_contact_btn(name,phone)
-  if (val(r,'balance') or 0)>0:
-   page+="<form method=post action=/pay-order/"+str(val(r,'id'))+"><input name=amount placeholder='Payment amount'><button>Record Payment</button></form>"
-  page+="<a class=del href=/delete-order/"+str(val(r,'id'))+">Delete Order</a></div>"
+  for r in items:
+   if val(r,'photo'):
+    page+="<img src='"+str(val(r,'photo'))+"' style='width:100%;max-height:230px;object-fit:cover;border-radius:18px;border:2px solid white'>";break
+  page+="<p><b style='font-size:19px'>"+name+"</b></p>";lines=""
+  for r in items:
+   lines+="\n• "+str(val(r,'item'))+" x"+str(val(r,'qty'))+" @ "+fmt(val(r,'price'))+" = "+fmt(val(r,'total'))
+   page+="<p style='margin:5px 0'>• <b>"+str(val(r,'item'))+"</b> x"+str(val(r,'qty'))+" @ "+fmt(val(r,'price'))+" = <b>"+fmt(val(r,'total'))+"</b></p>"
+  page+="<hr style='border:1px solid rgba(255,255,255,.8)'>"
+  page+="<p>Total <b>"+fmt(total)+"</b> • Paid "+fmt(paid)+" • <b style='color:#d32f2f'>Balance "+fmt(balance)+"</b></p>"
+  page+="<p><small>"+str(val(first,'shop'))+" • "+str(val(first,'date'))+" "+str(val(first,'time'))+"</small></p>"
+  receipt="♛ HEAVEN CLASSIC FASHIONS ♛\nHello "+name+", your order:"+lines+"\n----------------\nTOTAL: UGX "+fmt(total)+"\nPAID: UGX "+fmt(paid)+"\nBALANCE: UGX "+fmt(balance)+"\n"+str(val(first,'date'))+"\nThank you!"
+  link=("https://wa.me/"+wa_number(phone)+"?text=" if phone else "https://wa.me/?text=")+urllib.parse.quote(receipt)
+  page+="<a style='"+WA_BTN+"' href='"+link+"'>📲 Send Receipt to WhatsApp</a>"
+  if balance>0:
+   page+="<form method=post action=/pay-order-group/"+gid+"><input name=amount placeholder='Payment amount'><button>Record Payment</button></form>"
+  page+="<a class=del href=/delete-order-group/"+gid+">Delete Full Order</a></div>"
  page+="<h3 style='margin-top:26px'>Add New Order</h3>"
  page+="<form method=post><input name=customer list=custlist placeholder='Customer name' required><datalist id=custlist>"
  for c in custs:
   page+="<option value=\""+str(val(c,'name'))+"\">"
  page+="</datalist><input name=phone id=custPhone placeholder='Customer phone e.g. 0700000000'>"+pick_btn()
  page+="<div id=itemRows><div><input name=item placeholder='Item ordered' required>"
- page+="<div style='display:grid;grid-template-columns:1fr 2fr;gap:10px'><input name=qty type=number value=1 min=1>"
- page+="<input name=price placeholder='Price each' required></div></div></div>"
+ page+="<div style='display:grid;grid-template-columns:1fr 2fr;gap:10px'><input name=qty type=number value=1 min=1><input name=price placeholder='Price each' required></div></div></div>"
  page+="<button type=button onclick='addItemRow()' style='color:white;background:linear-gradient(135deg,rgba(0,229,255,.82),rgba(22,36,124,.88))'>➕ Add Another Item</button>"
  page+="<input name=paid placeholder='Paid now'>"
- page+="<script>function addItemRow(){let d=document.createElement('div');"
- page+="d.innerHTML=\"<input name=item placeholder='Next item' required><div style='display:grid;grid-template-columns:1fr 2fr;gap:10px'><input name=qty type=number value=1 min=1><input name=price placeholder='Price each' required></div>\";"
- page+="document.getElementById('itemRows').appendChild(d)}</script>"
+ page+="<script>function addItemRow(){let d=document.createElement('div');d.innerHTML=\"<input name=item placeholder='Next item' required><div style='display:grid;grid-template-columns:1fr 2fr;gap:10px'><input name=qty type=number value=1 min=1><input name=price placeholder='Price each' required></div>\";document.getElementById('itemRows').appendChild(d)}</script>"
  page+=photo_btn("orderFile","orderPhoto")+"<button>Save Order</button></form>"
  page+="<a href='"+("/admin" if me=="ADMIN" else "/shop")+"' style='"+BLUE_BTN+"'>Back</a></div>"+OFF
  return page
-@app.route("/pay-order/<int:oid>",methods=["POST"])
-def pay_order(oid):
- amount=clean_num(request.form.get("amount"));r=q("SELECT * FROM orders WHERE id=%s",(oid,))
- if r and amount>0:
-  r=r[0];now=kampala_now();paid=(val(r,'paid') or 0)+amount;balance=max((val(r,'total') or 0)-paid,0)
-  q("UPDATE orders SET paid=%s,balance=%s,status=%s WHERE id=%s",(paid,balance,"PAID" if balance==0 else "BALANCE",oid))
-  q("INSERT INTO order_payments(customer,amount,date,time) VALUES(%s,%s,%s,%s)",(val(r,'customer'),amount,now.strftime("%Y-%m-%d"),now.strftime("%H:%M:%S")))
+@app.route("/pay-order-group/<gid>",methods=["POST"])
+def pay_order_group(gid):
+ amount=clean_num(request.form.get("amount"));rows=q("SELECT * FROM orders WHERE group_id=%s ORDER BY id",(gid,))
+ if not rows:
+  rows=q("SELECT * FROM orders WHERE id=%s",(gid.replace("single",""),))
+ if rows and amount>0:
+  now=kampala_now();left=amount
+  for r in rows:
+   if left<=0:
+    break
+   pay=min(val(r,'balance') or 0,left);left-=pay
+   if pay>0:
+    new_paid=(val(r,'paid') or 0)+pay;new_bal=max((val(r,'total') or 0)-new_paid,0)
+    q("UPDATE orders SET paid=%s,balance=%s,status=%s WHERE id=%s",(new_paid,new_bal,"PAID" if new_bal==0 else "BALANCE",val(r,'id')))
+  q("INSERT INTO order_payments(customer,amount,date,time) VALUES(%s,%s,%s,%s)",(val(rows[0],'customer'),amount,now.strftime("%Y-%m-%d"),now.strftime("%H:%M:%S")))
  return redirect("/orders")
-@app.route("/delete-order/<int:oid>")
-def delete_order(oid):
- q("DELETE FROM orders WHERE id=%s",(oid,));return redirect("/orders")
+@app.route("/delete-order-group/<gid>")
+def delete_order_group(gid):
+ if gid.startswith("single"):
+  q("DELETE FROM orders WHERE id=%s",(gid.replace("single",""),))
+ else:
+  q("DELETE FROM orders WHERE group_id=%s",(gid,))
+ return redirect("/orders")
 @app.route("/credits",methods=["GET","POST"])
 def credits():
  if "shop" not in session:
@@ -585,12 +521,10 @@ def credits():
   bal=max((val(r,'amount') or 0)-paid,0);name=str(val(r,'customer'));phone=customer_phone(name)
   page+="<div style='"+glass_box()+"'><p><b style='font-size:18px'>"+name+"</b> • "+str(val(r,'note') or "")+"</p>"
   page+="<p>Credit <b>"+fmt(val(r,'amount'))+"</b> • Paid "+fmt(paid)+" • <b style='color:#d32f2f'>Balance "+fmt(bal)+"</b></p><p><small>"+str(val(r,'date'))+" "+str(val(r,'time'))+"</small></p>"
-  if phone:
-   if bal>0:
-    msg="Hello "+name+", Heaven Classic reminder: your credit balance is UGX "+fmt(bal)+". Thank you."
-    page+="<a style='"+WA_BTN+"' href='https://wa.me/"+wa_number(phone)+"?text="+urllib.parse.quote(msg)+"'>WhatsApp Customer</a>"
-   page+=save_contact_btn(name,phone)
   if bal>0:
+   receipt="♛ HEAVEN CLASSIC ♛\nHello "+name+", your credit balance is UGX "+fmt(bal)+". Thank you."
+   link=("https://wa.me/"+wa_number(phone)+"?text=" if phone else "https://wa.me/?text=")+urllib.parse.quote(receipt)
+   page+="<a style='"+WA_BTN+"' href='"+link+"'>📲 Send Receipt to WhatsApp</a>"
    page+="<form method=post action=/pay-credit/"+str(val(r,'id'))+"><input name=amount placeholder='Payment amount'><button>Record Payment</button></form>"
   page+="<a class=del href=/delete-credit/"+str(val(r,'id'))+">Delete Credit</a></div>"
  page+="<h3 style='margin-top:26px'>Add Credit</h3>"
@@ -605,8 +539,7 @@ def credits():
 def pay_credit(cid):
  amount=clean_num(request.form.get("amount"));r=q("SELECT * FROM credits WHERE id=%s",(cid,))
  if r and amount>0:
-  now=kampala_now()
-  q("INSERT INTO credit_payments(credit_id,customer,amount,date,time) VALUES(%s,%s,%s,%s,%s)",(cid,val(r[0],'customer'),amount,now.strftime("%Y-%m-%d"),now.strftime("%H:%M:%S")))
+  now=kampala_now();q("INSERT INTO credit_payments(credit_id,customer,amount,date,time) VALUES(%s,%s,%s,%s,%s)",(cid,val(r[0],'customer'),amount,now.strftime("%Y-%m-%d"),now.strftime("%H:%M:%S")))
  return redirect("/credits")
 @app.route("/delete-credit/<int:cid>")
 def delete_credit(cid):
@@ -627,9 +560,9 @@ def messages():
   mine=str(val(r,'sender'))==me
   bg="linear-gradient(145deg,rgba(255,243,160,.88),rgba(255,215,0,.78))" if mine else "linear-gradient(145deg,rgba(255,255,255,.55),rgba(180,240,255,.35))"
   rad="22px 22px 6px 22px" if mine else "22px 22px 22px 6px";align="right" if mine else "left"
-  page+="<div style='text-align:"+align+";margin:11px 0'><div style='display:inline-block;max-width:86%;text-align:left;background:"+bg+";backdrop-filter:blur(18px);border:1px solid rgba(255,255,255,.9);box-shadow:0 12px 26px rgba(0,0,0,.22),inset 0 1px 0 white;padding:13px 15px;border-radius:"+rad+"'>"
-  page+="<b style='color:#800020;font-size:12px;letter-spacing:1px'>"+str(val(r,'sender'))+" → "+str(val(r,'receiver'))+"</b>"
-  page+="<div style='font-size:16px;font-weight:700;margin:4px 0'>"+str(val(r,'message'))+"</div><small style='color:#444'>"+str(val(r,'date'))+" • "+str(val(r,'time'))+"</small></div></div>"
+  page+="<div style='text-align:"+align+";margin:11px 0'><div style='display:inline-block;max-width:86%;text-align:left;background:"+bg+";backdrop-filter:blur(18px);border:1px solid rgba(255,255,255,.9);box-shadow:0 12px 26px rgba(0,0,0,.22);padding:13px 15px;border-radius:"+rad+"'>"
+  page+="<b style='color:#800020;font-size:12px'>"+str(val(r,'sender'))+" → "+str(val(r,'receiver'))+"</b>"
+  page+="<div style='font-size:16px;font-weight:700;margin:4px 0'>"+str(val(r,'message'))+"</div><small>"+str(val(r,'date'))+" • "+str(val(r,'time'))+"</small></div></div>"
  page+="</div><form method=post style='margin-top:14px'><select name=receiver>"
  for who in ["ADMIN","Shop 1","Shop 2","ALL"]:
   if who!=me:
@@ -637,14 +570,8 @@ def messages():
  page+="</select><div style='display:grid;grid-template-columns:1fr 58px;gap:9px;align-items:start'>"
  page+="<textarea name=message id=msgText placeholder='Write message...' rows=2 style='border-radius:24px'></textarea>"
  page+="<button type=button onclick='startVoice()' style='border-radius:50%;height:58px;padding:0;font-size:24px'>🎤</button></div><button>Send Message</button></form>"
- page+="""
-<script>
-let cb=document.getElementById('chatBox');if(cb)cb.scrollTop=cb.scrollHeight;
-function startVoice(){let R=window.SpeechRecognition||window.webkitSpeechRecognition;
-if(!R){alert('Voice not supported on this phone/browser');return}
-let rec=new R();rec.lang='en-US';rec.start();
-rec.onresult=function(e){document.getElementById('msgText').value+=e.results[0][0].transcript+' '}}
-</script>"""
+ page+="<script>let cb=document.getElementById('chatBox');if(cb)cb.scrollTop=cb.scrollHeight;"
+ page+="function startVoice(){let R=window.SpeechRecognition||window.webkitSpeechRecognition;if(!R){alert('Voice not supported');return}let rec=new R();rec.lang='en-US';rec.start();rec.onresult=function(e){document.getElementById('msgText').value+=e.results[0][0].transcript+' '}}</script>"
  page+="<a href='"+("/admin" if me=="ADMIN" else "/shop")+"' style='"+BLUE_BTN+"'>Back</a></div>"+OFF
  return page
 @app.route("/manifest.json")
@@ -656,8 +583,7 @@ def icon():
  return Response(svg,mimetype="image/svg+xml")
 @app.route("/sw.js")
 def sw():
- js="self.addEventListener('install',e=>{self.skipWaiting()});self.addEventListener('fetch',e=>{e.respondWith(fetch(e.request).catch(()=>caches.match(e.request)))});"
- return Response(js,mimetype="application/javascript")
+ return Response("self.addEventListener('install',e=>{self.skipWaiting()});self.addEventListener('fetch',e=>{e.respondWith(fetch(e.request).catch(()=>caches.match(e.request)))});",mimetype="application/javascript")
 try:
  init_db()
 except Exception as e:
