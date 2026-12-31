@@ -77,9 +77,6 @@ def save_customer(name,phone=""):
 def customer_phone(name):
  r=q("SELECT * FROM customers WHERE name=%s",(name,))
  return str(val(r[0],'phone') or "") if r else ""
-def wa_number(phone):
- p="".join(c for c in str(phone) if c.isdigit())
- return "256"+p[1:] if p.startswith("0") else p
 def reduce_stock(shop,item,qty):
  if shop!="Shop 2":
   return
@@ -107,7 +104,6 @@ def big_btn(bg,color,shadow):
  return ("display:block;text-align:center;background:"+bg+";color:"+color+";font-weight:900;font-size:17px;padding:17px;border-radius:20px;text-decoration:none;margin:13px 0;border:1px solid rgba(255,255,255,.85);backdrop-filter:blur(16px);cursor:pointer;box-shadow:0 14px 30px rgba(0,0,0,.32),0 0 22px "+shadow+",inset 0 1px 0 rgba(255,255,255,.9)")
 GOLD_BTN=big_btn("linear-gradient(135deg,rgba(255,243,160,.92),rgba(255,215,0,.85),rgba(230,168,23,.85))","#07113d","rgba(255,215,0,.6)")
 BLUE_BTN=big_btn("linear-gradient(135deg,rgba(0,229,255,.78),rgba(22,36,124,.85),rgba(7,17,61,.88))","white","rgba(0,229,255,.55)")
-WA_BTN=big_btn("linear-gradient(135deg,rgba(92,255,157,.92),rgba(37,211,102,.88),rgba(18,140,74,.88))","white","rgba(37,211,102,.6)")
 GLASS=("background:linear-gradient(145deg,rgba(255,255,255,.22),rgba(255,255,255,.06));backdrop-filter:blur(26px) saturate(190%);-webkit-backdrop-filter:blur(26px) saturate(190%);border:1px solid rgba(255,255,255,.82);box-shadow:0 22px 50px rgba(0,0,0,.35),inset 0 1px 0 rgba(255,255,255,.95);")
 CLOCK="""
 <div class='clockbox'><div style='font-size:10px;letter-spacing:4px;color:#8be9ff;font-weight:900'>KAMPALA TIME</div>
@@ -127,16 +123,6 @@ document.getElementById(hiddenId).value=c.toDataURL('image/jpeg',0.72)};img.src=
 </script>"""
 def photo_btn(file_id,hidden_id):
  return ("<label for="+file_id+" style='"+GOLD_BTN+"'>📸 Add Photo</label><input id="+file_id+" type=file accept='image/*' style='display:none' onchange=\"photoToText(this,'"+hidden_id+"');this.previousElementSibling.innerText='✅ Photo Added'\"><input type=hidden name=photo id="+hidden_id+">")
-CONTACT_JS="""
-<script>
-async function pickContact(){
- if(!navigator.contacts||!navigator.contacts.select){alert('Open this app in Chrome on Android to pick from contacts');return}
- try{let c=await navigator.contacts.select(['name','tel'],{multiple:false});
- if(c.length){document.querySelector('[name=customer]').value=(c[0].name&&c[0].name[0])||'';
- document.getElementById('custPhone').value=(c[0].tel&&c[0].tel[0])||''}}catch(e){}}
-</script>"""
-def pick_btn():
- return "<button type=button onclick='pickContact()' style='color:#063d2a;background:linear-gradient(135deg,rgba(185,242,200,.94),rgba(92,255,157,.88))'>📇 Pick from Phone Contacts</button>"+CONTACT_JS
 COPY_JS="""
 <script>
 async function copyReceipt(id,btn){
@@ -150,8 +136,7 @@ async function copyReceipt(id,btn){
 def copy_btn(text,rid,label="📋 Copy Full Order for WhatsApp"):
  safe=str(text).replace("&","&amp;").replace("<","&lt;")
  return ("<textarea id="+rid+" style='position:absolute;left:-9999px;height:1px'>"+safe+"</textarea>"
- "<button type=button onclick=\"copyReceipt('"+rid+"',this)\" "
- "style='color:white;background:linear-gradient(135deg,rgba(92,255,157,.92),rgba(37,211,102,.88),rgba(18,140,74,.88))'>"+label+"</button>")
+ "<button type=button onclick=\"copyReceipt('"+rid+"',this)\" style='color:white;background:linear-gradient(135deg,rgba(92,255,157,.92),rgba(37,211,102,.88),rgba(18,140,74,.88))'>"+label+"</button>")
 def nav_bar():
  h="<div class='dock'>"
  for url,txt in [("/admin","⌂"),("/records?shop=Shop%201","S1"),("/records?shop=Shop%202","S2"),("/messages","💬")]:
@@ -171,12 +156,12 @@ def header(title):
  h+=".brand{font-family:Orbitron;font-size:25px;font-weight:900;letter-spacing:2px;margin-top:12px;color:#07113d;text-shadow:0 2px 0 rgba(255,255,255,.7),0 0 24px rgba(255,215,0,.8)}"
  h+=".subbrand{letter-spacing:5px;color:#800020;font-weight:900;font-size:12px;margin-top:3px}"
  h+=".neonline{width:170px;height:4px;margin:12px auto;border-radius:99px;background:linear-gradient(90deg,transparent,#00e5ff,#FFD700,#ff0080,#5CFF9D,transparent);background-size:200% 100%;animation:shine 3s linear infinite;box-shadow:0 0 18px #FFD700}"
- h+=".clockbox{text-align:center;margin:14px 0;color:#FFD700;border-radius:22px;padding:13px;background:linear-gradient(135deg,rgba(5,8,35,.62),rgba(128,0,32,.48),rgba(42,10,74,.58));backdrop-filter:blur(20px);border:1px solid rgba(0,229,255,.75);box-shadow:0 0 30px rgba(0,229,255,.32)}"
- h+="#hcf-clock{font-family:Orbitron;font-size:36px;font-weight:900;letter-spacing:3px;text-shadow:0 0 20px rgba(255,215,0,.9)}#hcf-date{color:#b9f2c8;font-size:13px;font-weight:800}"
- h+="h2{font-family:Orbitron;color:#07113d;letter-spacing:1px}h3{color:#800020}h2,h3{text-align:center}"
- h+="input,select,textarea{width:100%;padding:15px;margin:7px 0;border:1px solid rgba(255,255,255,.9);border-radius:17px;font-size:16px;font-weight:700;color:#07113d;background:rgba(255,255,255,.30);backdrop-filter:blur(16px);outline:none;box-shadow:inset 0 1px 0 #fff,0 8px 20px rgba(0,0,0,.12)}"
- h+="input:focus,select:focus,textarea:focus{border-color:#00e5ff;background:rgba(255,255,255,.62);box-shadow:0 0 0 3px rgba(0,229,255,.35),0 0 28px rgba(0,229,255,.55)}"
- h+="button{width:100%;padding:16px;margin:9px 0;border:1px solid rgba(255,255,255,.85);border-radius:19px;font-weight:900;font-size:17px;cursor:pointer;color:#07113d;background:linear-gradient(135deg,rgba(255,243,160,.94),rgba(255,215,0,.88),rgba(230,168,23,.88));box-shadow:0 12px 28px rgba(0,0,0,.28),0 0 24px rgba(255,215,0,.55),inset 0 1px 0 #fff}"
+ h+=".clockbox{text-align:center;margin:14px 0;color:#FFD700;border-radius:22px;padding:13px;background:linear-gradient(135deg,rgba(5,8,35,.62),rgba(128,0,32,.48),rgba(42,10,74,.58));backdrop-filter:blur(20px);border:1px solid rgba(0,229,255,.75)}"
+ h+="#hcf-clock{font-family:Orbitron;font-size:36px;font-weight:900;letter-spacing:3px}#hcf-date{color:#b9f2c8;font-size:13px;font-weight:800}"
+ h+="h2{font-family:Orbitron;color:#07113d}h3{color:#800020}h2,h3{text-align:center}"
+ h+="input,select,textarea{width:100%;padding:15px;margin:7px 0;border:1px solid rgba(255,255,255,.9);border-radius:17px;font-size:16px;font-weight:700;color:#07113d;background:rgba(255,255,255,.30);backdrop-filter:blur(16px);outline:none}"
+ h+="input:focus,select:focus,textarea:focus{border-color:#00e5ff;background:rgba(255,255,255,.62);box-shadow:0 0 0 3px rgba(0,229,255,.35)}"
+ h+="button{width:100%;padding:16px;margin:9px 0;border:1px solid rgba(255,255,255,.85);border-radius:19px;font-weight:900;font-size:17px;cursor:pointer;color:#07113d;background:linear-gradient(135deg,rgba(255,243,160,.94),rgba(255,215,0,.88),rgba(230,168,23,.88));box-shadow:0 12px 28px rgba(0,0,0,.28),0 0 24px rgba(255,215,0,.55)}"
  h+="form:nth-of-type(2n) button{color:white;background:linear-gradient(135deg,rgba(0,229,255,.82),rgba(22,36,124,.88))}form:nth-of-type(3n) button{color:#FFD700;background:linear-gradient(135deg,rgba(255,0,128,.76),rgba(128,0,32,.88))}form:nth-of-type(4n) button{color:#063d2a;background:linear-gradient(135deg,rgba(185,242,200,.94),rgba(92,255,157,.88))}"
  h+="button:active,a:active{transform:scale(.97)}table{width:100%;border-collapse:collapse}th,td{padding:11px;border-bottom:1px solid rgba(255,255,255,.55);text-align:left}"
  h+="th{background:linear-gradient(135deg,rgba(7,17,61,.82),rgba(128,0,32,.78));color:#FFD700;font-family:Orbitron;font-size:12px}tr:nth-child(even) td{background:rgba(255,255,255,.20)}"
@@ -184,7 +169,7 @@ def header(title):
  h+=".del{color:#d32f2f;font-weight:900;text-decoration:none}.edit{color:#128C4A;font-weight:900;text-decoration:none}a{color:#16247c;font-weight:800}"
  h+=".topbar{position:relative;z-index:2;max-width:760px;margin:0 auto 10px;color:white;padding:13px 16px;border-radius:20px;display:flex;justify-content:space-between;font-family:Orbitron;font-size:11px;border:1px solid rgba(0,229,255,.7);background:linear-gradient(90deg,rgba(5,8,35,.62),rgba(128,0,32,.52));backdrop-filter:blur(20px)}.topbar b{color:#FFD700}"
  h+=".dock{position:relative;z-index:2;display:flex;gap:8px;max-width:760px;margin:12px auto;padding:8px;border-radius:99px;"+GLASS+"}"
- h+=".dock a{flex:1;text-align:center;padding:13px 0;font-family:Orbitron;font-weight:900;font-size:16px;color:#07113d;text-decoration:none;border-radius:99px;background:linear-gradient(145deg,rgba(255,255,255,.55),rgba(255,215,0,.45));border:1px solid rgba(255,255,255,.9)}"
+ h+=".dock a{flex:1;text-align:center;padding:13px 0;font-family:Orbitron;font-weight:900;color:#07113d;text-decoration:none;border-radius:99px;background:linear-gradient(145deg,rgba(255,255,255,.55),rgba(255,215,0,.45));border:1px solid rgba(255,255,255,.9)}"
  h+=".low{background:rgba(255,225,225,.78)!important;color:#d32f2f;font-weight:900}"
  h+=".tile{display:block;text-decoration:none;text-align:center;font-weight:900;padding:18px 8px;border-radius:24px;border:1px solid rgba(255,255,255,.85);backdrop-filter:blur(16px);box-shadow:0 15px 30px rgba(0,0,0,.28)}"
  h+="</style></head><body>"
@@ -244,7 +229,7 @@ def shop():
  page+="<div style='text-align:center;border-radius:24px;padding:16px;color:white;background:linear-gradient(135deg,rgba(5,8,35,.58),rgba(128,0,32,.45));border:1px solid rgba(255,215,0,.9);backdrop-filter:blur(18px)'>"
  page+="<div style='font-size:11px;letter-spacing:3px;color:#8be9ff;font-weight:900'>TODAY SALES</div><div style='font-family:Orbitron;font-size:32px;font-weight:900;color:#FFD700'>UGX "+fmt(total)+"</div>"
  page+="<div style='font-weight:800'>Target "+fmt(target)+" • "+str(pct)+"%</div><div style='height:12px;background:rgba(255,255,255,.25);border-radius:99px;margin-top:10px;overflow:hidden'><div style='height:12px;width:"+str(pct)+"%;background:linear-gradient(90deg,#00e5ff,#FFD700,#5CFF9D)'></div></div></div>"
- page+="<h3>New Sale</h3><form method=post><input name=item placeholder='Item name' required><div style='display:grid;grid-template-columns:1fr 2fr;gap:10px'><input name=qty type=number value=1 min=1><input name=price placeholder='Price UGX' required></div><button>Save Sale</button></form>"
+ page+="<h3>New Sale</h3><form method=post><input name=item placeholder='Item name' required><div style='display:grid;grid-template-columns:1fr 2fr;gap:10px'><input name=qty type=number placeholder='Qty' min=1><input name=price placeholder='Price UGX' required></div><button>Save Sale</button></form>"
  items=[("/orders","🛍️","Orders","rgba(255,232,115,.9),rgba(255,215,0,.82)","#07113d"),("/credits","📒","Credit","rgba(255,0,128,.72),rgba(128,0,32,.85)","#FFD700"),("/expenses","💸","Expenses","rgba(255,107,107,.85),rgba(211,47,47,.85)","white"),("/followup","🔴","Follow Up","rgba(255,107,107,.8),rgba(122,0,0,.88)","white"),("/messages","💬","Messages","rgba(92,255,157,.88),rgba(26,188,156,.85)","#063d2a")]
  if shop_name=="Shop 2":
   items.insert(2,("/stock","📦","Shop 2 Stock","rgba(0,229,255,.78),rgba(22,36,124,.88)","white"))
@@ -289,11 +274,10 @@ def receipt(sid):
  if not r:
   return redirect("/shop")
  r=r[0];total=(val(r,'qty') or 0)*(val(r,'price') or 0)
- text="♛ HEAVEN CLASSIC FASHIONS ♛\n"+str(val(r,'shop'))+"\nItem: "+str(val(r,'item'))+"\nQty: "+str(val(r,'qty'))+"\nPrice: UGX "+fmt(val(r,'price'))+"\nTOTAL: UGX "+fmt(total)+"\n"+str(val(r,'date'))+" "+str(val(r,'time'))+"\nThank you!"
+ text="♛ HEAVEN CLASSIC FASHIONS ♛\n"+str(val(r,'shop'))+"\nItem: "+str(val(r,'item'))+"\nQty: "+str(val(r,'qty'))+"\nPrice: UGX "+fmt(val(r,'price'))+"\nTOTAL: UGX "+fmt(total)+"\nDate: "+str(val(r,'date'))+" "+str(val(r,'time'))+"\nThank you!"
  page=header("Receipt")+topbar(session["shop"])+"<div class=card>"+BIG_LOGO+COPY_JS
  page+="<pre style='text-align:center;font-size:18px;font-weight:800;white-space:pre-wrap;background:rgba(255,255,255,.28);backdrop-filter:blur(16px);padding:18px;border-radius:22px;border:1px solid white'>"+text+"</pre>"
- page+=copy_btn(text,"receipt1","📋 Copy Receipt for WhatsApp")
- page+="<a href=/shop style='"+BLUE_BTN+"'>Back</a></div>"+OFF
+ page+=copy_btn(text,"receipt1","📋 Copy Receipt for WhatsApp")+"<a href=/shop style='"+BLUE_BTN+"'>Back</a></div>"+OFF
  return page
 @app.route("/stock",methods=["GET","POST"])
 def stock():
@@ -439,21 +423,20 @@ def orders():
   items=request.form.getlist("item");qtys=request.form.getlist("qty");prices=request.form.getlist("price")
   paid=clean_num(request.form.get("paid"));gid=str(time.time());first=True
   if customer:
-   save_customer(customer,request.form.get("phone","").strip())
+   save_customer(customer)
    for i in range(len(items)):
     item=items[i].strip()
     if not item:
      continue
     qty=clean_num(qtys[i],1);price=clean_num(prices[i]);total=qty*price
     pay=paid if first else 0;balance=max(total-pay,0);first=False
-    q("INSERT INTO orders(customer,item,qty,price,total,paid,balance,status,shop,date,time,group_id,photo) VALUES(%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s)",(customer,item,qty,price,total,pay,balance,"PAID" if balance==0 else "BALANCE",me,today,now.strftime("%H:%M:%S"),gid,request.form.get("photo","")))
+    q("INSERT INTO orders(customer,item,qty,price,total,paid,balance,status,shop,date,time,group_id,photo) VALUES(%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s)",(customer,item,qty,price,total,pay,balance,"PAID" if balance==0 else "BALANCE",me,today,now.strftime("%H:%M:%S"),gid,""))
    if paid>0:
     q("INSERT INTO order_payments(customer,amount,date,time) VALUES(%s,%s,%s,%s)",(customer,paid,today,now.strftime("%H:%M:%S")))
   return redirect("/orders")
  custs=q("SELECT * FROM customers ORDER BY name")
- page=header("Orders")+topbar(me)+"<div class=card>"+SMALL_LOGO+"<h2>ORDERS</h2>"+PHOTO_JS+COPY_JS
- rows=q("SELECT * FROM orders ORDER BY id DESC LIMIT 300")
- groups={};order=[]
+ page=header("Orders")+topbar(me)+"<div class=card>"+SMALL_LOGO+"<h2>ORDERS</h2>"+COPY_JS
+ rows=q("SELECT * FROM orders ORDER BY id DESC LIMIT 300");groups={};order=[]
  for r in rows:
   gid=str(val(r,'group_id') or ("single"+str(val(r,'id'))))
   if gid not in groups:
@@ -462,22 +445,15 @@ def orders():
  for gid in order:
   items=list(reversed(groups[gid]));first=items[0];name=str(val(first,'customer'))
   total=sum(val(r,'total') or 0 for r in items);paid=sum(val(r,'paid') or 0 for r in items);balance=max(total-paid,0)
-  page+="<div style='"+glass_box()+"'>"
-  for r in items:
-   if val(r,'photo'):
-    page+="<img src='"+str(val(r,'photo'))+"' style='width:100%;max-height:230px;object-fit:cover;border-radius:18px;border:2px solid white'>";break
-  page+="<p><b style='font-size:19px'>"+name+"</b></p>";lines=""
+  page+="<div style='"+glass_box()+"'><p><b style='font-size:19px'>"+name+"</b></p>";lines=""
   for r in items:
    lines+="\n• "+str(val(r,'item'))+" x"+str(val(r,'qty'))+" @ "+fmt(val(r,'price'))+" = "+fmt(val(r,'total'))
    page+="<p style='margin:5px 0'>• <b>"+str(val(r,'item'))+"</b> x"+str(val(r,'qty'))+" @ "+fmt(val(r,'price'))+" = <b>"+fmt(val(r,'total'))+"</b></p>"
   page+="<hr style='border:1px solid rgba(255,255,255,.8)'>"
   page+="<p>Total <b>"+fmt(total)+"</b> • Paid "+fmt(paid)+" • <b style='color:#d32f2f'>Balance "+fmt(balance)+"</b></p>"
   page+="<p><small>"+str(val(first,'shop'))+" • "+str(val(first,'date'))+" "+str(val(first,'time'))+"</small></p>"
-  receipt="♛ HEAVEN CLASSIC FASHIONS ♛\nHello "+name+", your order:"+lines
-  receipt+="\n----------------\nTOTAL: UGX "+fmt(total)+"\nPAID: UGX "+fmt(paid)+"\nBALANCE: UGX "+fmt(balance)
-  receipt+="\nDate: "+str(val(first,'date'))+" "+str(val(first,'time'))+"\nThank you!"
-  rid="r"+gid.replace(".","").replace("-","")
-  page+=copy_btn(receipt,rid,"📋 Copy Full Order for WhatsApp")
+  receipt="♛ HEAVEN CLASSIC FASHIONS ♛\nHello "+name+", your order:"+lines+"\n----------------\nTOTAL: UGX "+fmt(total)+"\nPAID: UGX "+fmt(paid)+"\nBALANCE: UGX "+fmt(balance)+"\nDate: "+str(val(first,'date'))+" "+str(val(first,'time'))+"\nThank you!"
+  page+=copy_btn(receipt,"r"+gid.replace(".","").replace("-",""),"📋 Copy Full Order for WhatsApp")
   if balance>0:
    page+="<form method=post action=/pay-order-group/"+gid+"><input name=amount placeholder='Payment amount'><button>Record Payment</button></form>"
   page+="<a class=del href=/delete-order-group/"+gid+">Delete Full Order</a></div>"
@@ -485,13 +461,13 @@ def orders():
  page+="<form method=post><input name=customer list=custlist placeholder='Customer name' required><datalist id=custlist>"
  for c in custs:
   page+="<option value=\""+str(val(c,'name'))+"\">"
- page+="</datalist><input name=phone id=custPhone placeholder='Customer phone e.g. 0700000000'>"+pick_btn()
+ page+="</datalist>"
  page+="<div id=itemRows><div><input name=item placeholder='Item ordered' required>"
- page+="<div style='display:grid;grid-template-columns:1fr 2fr;gap:10px'><input name=qty type=number value=1 min=1><input name=price placeholder='Price each' required></div></div></div>"
+ page+="<div style='display:grid;grid-template-columns:1fr 2fr;gap:10px'><input name=qty type=number placeholder='Qty' min=1><input name=price placeholder='Price each' required></div></div></div>"
  page+="<button type=button onclick='addItemRow()' style='color:white;background:linear-gradient(135deg,rgba(0,229,255,.82),rgba(22,36,124,.88))'>➕ Add Another Item</button>"
  page+="<input name=paid placeholder='Paid now'>"
- page+="<script>function addItemRow(){let d=document.createElement('div');d.innerHTML=\"<input name=item placeholder='Next item' required><div style='display:grid;grid-template-columns:1fr 2fr;gap:10px'><input name=qty type=number value=1 min=1><input name=price placeholder='Price each' required></div>\";document.getElementById('itemRows').appendChild(d)}</script>"
- page+=photo_btn("orderFile","orderPhoto")+"<button>Save Order</button></form>"
+ page+="<script>function addItemRow(){let d=document.createElement('div');d.innerHTML=\"<input name=item placeholder='Next item' required><div style='display:grid;grid-template-columns:1fr 2fr;gap:10px'><input name=qty type=number placeholder='Qty' min=1><input name=price placeholder='Price each' required></div>\";document.getElementById('itemRows').appendChild(d)}</script>"
+ page+="<button>Save Order</button></form>"
  page+="<a href='"+("/admin" if me=="ADMIN" else "/shop")+"' style='"+BLUE_BTN+"'>Back</a></div>"+OFF
  return page
 @app.route("/pay-order-group/<gid>",methods=["POST"])
@@ -525,7 +501,7 @@ def credits():
  if request.method=="POST":
   customer=request.form.get("customer","").strip()
   if customer:
-   save_customer(customer,request.form.get("phone","").strip())
+   save_customer(customer)
    q("INSERT INTO credits(customer,amount,note,date,time) VALUES(%s,%s,%s,%s,%s)",(customer,clean_num(request.form.get("amount")),request.form.get("note",""),today,now.strftime("%H:%M:%S")))
   return redirect("/credits")
  custs=q("SELECT * FROM customers ORDER BY name")
@@ -534,10 +510,8 @@ def credits():
   paid=val(q("SELECT COALESCE(SUM(amount),0) AS s FROM credit_payments WHERE credit_id=%s",(val(r,'id'),))[0],'s') or 0
   bal=max((val(r,'amount') or 0)-paid,0);name=str(val(r,'customer'))
   page+="<div style='"+glass_box()+"'><p><b style='font-size:18px'>"+name+"</b> • "+str(val(r,'note') or "")+"</p>"
-  page+="<p>Credit <b>"+fmt(val(r,'amount'))+"</b> • Paid "+fmt(paid)+" • <b style='color:#d32f2f'>Balance "+fmt(bal)+"</b></p>"
-  page+="<p><small>"+str(val(r,'date'))+" "+str(val(r,'time'))+"</small></p>"
-  receipt="♛ HEAVEN CLASSIC FASHIONS ♛\nHello "+name+", your credit:\n• "+str(val(r,'note') or "Credit")+" = UGX "+fmt(val(r,'amount'))
-  receipt+="\nPAID: UGX "+fmt(paid)+"\nBALANCE: UGX "+fmt(bal)+"\nDate: "+str(val(r,'date'))+" "+str(val(r,'time'))+"\nThank you!"
+  page+="<p>Credit <b>"+fmt(val(r,'amount'))+"</b> • Paid "+fmt(paid)+" • <b style='color:#d32f2f'>Balance "+fmt(bal)+"</b></p><p><small>"+str(val(r,'date'))+" "+str(val(r,'time'))+"</small></p>"
+  receipt="♛ HEAVEN CLASSIC FASHIONS ♛\nHello "+name+", your credit:\n• "+str(val(r,'note') or "Credit")+" = UGX "+fmt(val(r,'amount'))+"\nPAID: UGX "+fmt(paid)+"\nBALANCE: UGX "+fmt(bal)+"\nDate: "+str(val(r,'date'))+" "+str(val(r,'time'))+"\nThank you!"
   page+=copy_btn(receipt,"cr"+str(val(r,'id')),"📋 Copy Credit for WhatsApp")
   if bal>0:
    page+="<form method=post action=/pay-credit/"+str(val(r,'id'))+"><input name=amount placeholder='Payment amount'><button>Record Payment</button></form>"
@@ -546,8 +520,7 @@ def credits():
  page+="<form method=post><input name=customer list=custlist placeholder='Customer name' required><datalist id=custlist>"
  for c in custs:
   page+="<option value=\""+str(val(c,'name'))+"\">"
- page+="</datalist><input name=phone id=custPhone placeholder='Customer phone'>"+pick_btn()
- page+="<input name=amount placeholder='Credit amount' required><input name=note placeholder='Note / item'><button>Save Credit</button></form>"
+ page+="</datalist><input name=amount placeholder='Credit amount' required><input name=note placeholder='Note / item'><button>Save Credit</button></form>"
  page+="<a href='"+("/admin" if me=="ADMIN" else "/shop")+"' style='"+BLUE_BTN+"'>Back</a></div>"+OFF
  return page
 @app.route("/pay-credit/<int:cid>",methods=["POST"])
@@ -575,7 +548,7 @@ def messages():
   mine=str(val(r,'sender'))==me
   bg="linear-gradient(145deg,rgba(255,243,160,.88),rgba(255,215,0,.78))" if mine else "linear-gradient(145deg,rgba(255,255,255,.55),rgba(180,240,255,.35))"
   rad="22px 22px 6px 22px" if mine else "22px 22px 22px 6px";align="right" if mine else "left"
-  page+="<div style='text-align:"+align+";margin:11px 0'><div style='display:inline-block;max-width:86%;text-align:left;background:"+bg+";backdrop-filter:blur(18px);border:1px solid rgba(255,255,255,.9);box-shadow:0 12px 26px rgba(0,0,0,.22);padding:13px 15px;border-radius:"+rad+"'>"
+  page+="<div style='text-align:"+align+";margin:11px 0'><div style='display:inline-block;max-width:86%;text-align:left;background:"+bg+";backdrop-filter:blur(18px);border:1px solid rgba(255,255,255,.9);padding:13px 15px;border-radius:"+rad+"'>"
   page+="<b style='color:#800020;font-size:12px'>"+str(val(r,'sender'))+" → "+str(val(r,'receiver'))+"</b>"
   page+="<div style='font-size:16px;font-weight:700;margin:4px 0'>"+str(val(r,'message'))+"</div><small>"+str(val(r,'date'))+" • "+str(val(r,'time'))+"</small></div></div>"
  page+="</div><form method=post style='margin-top:14px'><select name=receiver>"
